@@ -1,6 +1,6 @@
 {
   "name": "forkhell",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "See how any GitHub repo works, rank its issues by how haunted they are, and turn any issue into a Kiro spec.",
   "license": "MIT",
@@ -19,7 +19,6 @@
     "build:cli": "esbuild cli/forkhell.ts --bundle --platform=node --format=esm --target=node18 --outfile=bin/forkhell.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.cli.json",
-    "lint": "eslint src --ext ts,tsx",
     "test": "vitest run"
   },
   "dependencies": {

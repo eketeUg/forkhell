@@ -38214,7 +38214,7 @@ var StdioServerTransport = class {
 };
 
 // cli/mcp.ts
-var VERSION = "0.2.0";
+var VERSION = "0.3.0";
 var repoArg = external_exports.string().optional().describe('GitHub repo as "owner/repo" or a URL. Omit to use the local folder in "dir" (or the current folder).');
 var dirArg = external_exports.string().optional().describe("Local folder of a clone. Its code is read from disk, and its GitHub remote is used for issues.");
 function text(t) {

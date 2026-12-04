@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "forkhell": {
+      "command": "node",
+      "args": ["bin/forkhell.mjs", "mcp"],
+      "autoApprove": [
+        "explain_repo",
+        "module_map",
+        "list_haunted_issues",
+        "issue_context"
+      ]
+    }
+  }
+}

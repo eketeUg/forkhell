@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { GitHub, buildReport, moduleMermaid, rankIssues } from '../src/core/index'
 import { issueSpec, resolveTarget, scan, token, writeSpec } from './shared'
 
-const VERSION = '0.2.0'
+const VERSION = '0.3.0'
 
 const repoArg = z
   .string()
