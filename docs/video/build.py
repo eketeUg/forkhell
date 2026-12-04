@@ -21,8 +21,15 @@ W, H, FPS = 1920, 1080, 30
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default=str(ROOT.parent / 'forkhell-demo.mp4'))
 ap.add_argument('--length', type=float, default=160.0)
-ap.add_argument('--voice', default='Daniel')
+ap.add_argument('--voice', default='Reed (English (UK))')
+ap.add_argument('--plain-voice', action='store_true', help='skip the deep, echoing crypt effect on the narration')
 args = ap.parse_args()
+
+# Crypt narrator: pitch down ~12% (same speed), then a stone-room echo.
+VOICE_FX = 'anull' if args.plain_voice else (
+    'asetrate=44100*0.88,aresample=44100,atempo=1.1364,'
+    'aecho=0.8:0.6:70|140:0.22|0.12,lowpass=f=7000'
+)
 
 work = Path(os.environ.get('KIROCREW_SCRATCH') or tempfile.mkdtemp()) / 'forkhell-video'
 shutil.rmtree(work, ignore_errors=True)
@@ -209,7 +216,7 @@ def build():
     for i, s in enumerate(scenes):
         inputs += ['-i', str(s['vo'])]
         k = len(inputs) // 2 - 1
-        filters.append(f"[{k}:a]aresample=44100,adelay={int(s['vo_at']*1000)}:all=1,volume=1.6[v{i}]")
+        filters.append(f"[{k}:a]aresample=44100,{VOICE_FX},adelay={int(s['vo_at']*1000)}:all=1,volume=1.6[v{i}]")
         mix.append(f'[v{i}]')
     sfx_at = [(0.0, 'thunder')] + [(s['start'], s['sfx']) for s in scenes if s.get('sfx')]
     for j, (at, name) in enumerate(sfx_at):
