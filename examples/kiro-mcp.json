@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "forkhell": {
+      "command": "npx",
+      "args": ["-y", "github:eketeUg/forkhell", "mcp"],
+      "disabled": false,
+      "autoApprove": ["explain_repo", "module_map", "list_haunted_issues", "issue_context"]
+    }
+  }
+}

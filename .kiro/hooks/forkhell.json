@@ -11,6 +11,15 @@
       }
     },
     {
+      "name": "property-tests-on-core-save",
+      "trigger": "PostFileSave",
+      "matcher": "src/(core|engine)/.*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm test --silent"
+      }
+    },
+    {
       "name": "keep-mapping-in-sync",
       "trigger": "PostFileSave",
       "matcher": "src/engine/dungeon\\.ts$",

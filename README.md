@@ -66,6 +66,53 @@ Then open the folder in Kiro, pick the spec, and run its tasks.
 
 A token is optional. The CLI uses `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` if present. Without one, GitHub allows 60 API calls per hour, and each repo needs about 5.
 
+## 🤖 MCP server for AI agents
+
+`forkhell mcp` runs an MCP server on stdio, so Kiro, Claude Code, Cursor or any MCP client can use ForkHell:
+
+| Tool | What the agent gets |
+|---|---|
+| `explain_repo` | The full breakdown as markdown: how the repo runs, its modules, reading order, haunted issues |
+| `module_map` | Mermaid graph plus JSON for every module (role, size, key files, links) |
+| `list_haunted_issues` | Open issues ranked by haunt score, as JSON |
+| `issue_context` | The likely files with reasons and snippets, prior PRs, steps/expected/actual, errors |
+| `write_kiro_spec` | Writes `.kiro/specs/fix-issue-<n>-…/` into a folder (or returns it with `dryRun`) |
+
+Every tool takes `repo` (`owner/repo`) and/or `dir` (a local clone). Only `write_kiro_spec` writes, and only spec files on your disk. Nothing is ever written to GitHub.
+
+**Add it to Kiro**: create `.kiro/settings/mcp.json` in your workspace (or `~/.kiro/settings/mcp.json` for every workspace) with the contents of [`examples/kiro-mcp.json`](examples/kiro-mcp.json):
+
+```json
+{
+  "mcpServers": {
+    "forkhell": {
+      "command": "npx",
+      "args": ["-y", "github:eketeUg/forkhell", "mcp"],
+      "autoApprove": ["explain_repo", "module_map", "list_haunted_issues", "issue_context"]
+    }
+  }
+}
+```
+
+In this repo you can point it at the local build instead: `"command": "node", "args": ["bin/forkhell.mjs", "mcp"]`. The steering file `.kiro/steering/forkhell-mcp.md` tells Kiro when to call each tool.
+
+## 🧪 Property-based tests
+
+```bash
+npm test
+```
+
+17 properties run with [fast-check](https://fast-check.dev/) and vitest. Each one states a rule for *any* input, and fast-check tries hundreds of generated cases:
+
+- The haunt score stays in range, adds up, matches its level, and never drops as an issue gets older, quieter or more painful.
+- For any issue text, even hostile Unicode and markdown, the Kiro spec has EARS criteria, the issue number and `Fixes #n`, and no title can break its headings.
+- A file named in an issue is always ranked first. A PR that mentions the issue is always linked.
+- Every common GitHub address form parses to the same `owner/repo`. Imports only resolve to files that exist.
+- The zip writer matches the CRC-32 check value and round-trips any set of files.
+- The dungeon is the same for the same repo, has 5 to 15 chained rooms, and places every issue once, on a floor tile.
+
+These tests caught a real bug: an issue title with a line break split the spec's markdown headings and the PR title. Titles are now cleaned to one line.
+
 ## 🔥 Haunt score
 
 | Part | Max | What raises it |
@@ -93,8 +140,10 @@ The `.kiro/` folder holds:
 - **`.kiro/specs/forkhell/`**: requirements (EARS), design and tasks for the app
 - **`.kiro/steering/product.md`**: what ForkHell is, what the core produces, design rules
 - **`.kiro/steering/tech.md`**: stack constraints and conventions
+- **`.kiro/steering/forkhell-mcp.md`**: when Kiro should call each ForkHell MCP tool
 - **`.kiro/hooks/forkhell.json`**: agent hooks:
   - `typecheck-engine-on-save` runs `tsc` when engine, hook or type files change
+  - `property-tests-on-core-save` runs the property tests when core or engine files change
   - `keep-mapping-in-sync` keeps steering and this README in line with the dungeon mapping
   - `horror-theme-guard` keeps every component on the shared theme and reduced-motion rules
 
@@ -106,6 +155,9 @@ ForkHell also produces Kiro specs for other repos, so Kiro can fix their issues 
 src/core/        shared scanner: GitHub client, analysis, haunt score, issue context, spec writer, report
 src/components/  Atlas, module map, dungeon canvas, HUD, inspector, horror atmosphere
 cli/forkhell.ts  CLI, bundled to bin/forkhell.mjs with esbuild
+cli/mcp.ts       MCP server (forkhell mcp)
+cli/shared.ts    Node helpers shared by the CLI and the MCP server
+examples/        Kiro MCP config to copy
 ```
 
 ```bash

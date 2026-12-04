@@ -48,7 +48,10 @@ export class GitHub {
       if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') {
         throw new Error('GitHub rate limit reached (60 requests per hour without a token). Try again later.')
       }
-      if (res.status === 404) throw new Error('Repository not found, or it is private.')
+      if (res.status === 404) {
+        const issue = path.match(/\/issues\/(\d+)$/)
+        throw new Error(issue ? `Issue #${issue[1]} not found in this repository.` : 'Repository not found, or it is private.')
+      }
       throw new Error(`GitHub error ${res.status}`)
     }
     const data = (await res.json()) as T

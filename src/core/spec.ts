@@ -36,6 +36,8 @@ export function specDir(ctx: IssueContext): string {
 
 export function buildKiroSpec(ctx: IssueContext, analysis: RepoAnalysis, repo: RepoInfo): KiroSpec {
   const { issue, sections } = ctx
+  // Issue titles are untrusted text: one line, no markdown control characters, never empty.
+  const title = oneLine(issue.title, 200) || `Issue #${issue.number}`
   const isBug = issue.labels.some((l) => /bug|crash|error|regression|broken/i.test(l)) || !!sections.actual || ctx.errors.length > 0
   // Keep EARS clauses short: the full text lives in design.md.
   const firstSentence = (s: string | undefined) => {
@@ -54,14 +56,14 @@ export function buildKiroSpec(ctx: IssueContext, analysis: RepoAnalysis, repo: R
   const files = ctx.files.filter((f) => f.score > 0)
   const fileByPath = new Map(analysis.files.map((f) => [f.path, f]))
 
-  const requirements = `# Requirements: ${issue.title}
+  const requirements = `# Requirements: ${title}
 
 Source: [${repo.owner}/${repo.name}#${issue.number}](${issue.url}) · opened by @${issue.author} · labels: ${issue.labels.join(', ') || 'none'}
 Haunt score: **${ctx.haunt.total}/100** (${ctx.haunt.level}) · age ${ctx.haunt.age} · silence ${ctx.haunt.silence} · pain ${ctx.haunt.pain}
 
 ## Introduction
 
-${intro(issue.body) || issue.title}
+${intro(issue.body) || title}
 
 ## Requirement 1: ${isBug ? 'Fix the reported behaviour' : 'Deliver the requested change'}
 
@@ -88,7 +90,7 @@ ${actual ? `2. WHEN ${trigger} THE SYSTEM SHALL NOT produce the reported result:
     return `- \`${f.path}\`${node ? ` (${node.module}, ${node.lines} lines, used by ${node.importedBy})` : ''}${out.length ? ` → imports ${out.map((o) => `\`${o}\``).join(', ')}` : ''}`
   })
 
-  const design = `# Design: ${issue.title}
+  const design = `# Design: ${title}
 
 ## Overview
 
@@ -132,7 +134,7 @@ _To be written by Kiro: the smallest change that satisfies Requirement 1._
 - Run the full suite${analysis.scripts.test ? ` (\`npm test\`: \`${analysis.scripts.test}\`)` : ''}.
 `
 
-  const tasks = `# Tasks: ${issue.title}
+  const tasks = `# Tasks: ${title}
 
 - [ ] 1. Reproduce issue #${issue.number}
   - Write a test that fails the way the issue describes
@@ -147,13 +149,13 @@ _To be written by Kiro: the smallest change that satisfies Requirement 1._
 - [ ] 4. Run every test and fix any fallout
   - _Requirements: 2.2_
 - [ ] 5. Open a pull request
-  - Title: \`Fix #${issue.number}: ${issue.title.replace(/`/g, "'").slice(0, 60)}\`
+  - Title: \`Fix #${issue.number}: ${title.replace(/`/g, "'").slice(0, 60)}\`
   - Body starts with \`Fixes #${issue.number}\` and explains the root cause
 `
 
-  const prompt = `You are fixing GitHub issue #${issue.number} in ${repo.owner}/${repo.name}: "${issue.title}" (${issue.url}).
+  const prompt = `You are fixing GitHub issue #${issue.number} in ${repo.owner}/${repo.name}: "${title}" (${issue.url}).
 
-Issue summary: ${oneLine(issue.body, 500) || issue.title}
+Issue summary: ${intro(issue.body) || title}
 ${sections.steps ? `Steps to reproduce: ${oneLine(sections.steps, 400)}\n` : ''}${sections.expected ? `Expected: ${oneLine(sections.expected, 300)}\n` : ''}${actual ? `Actual: ${oneLine(actual, 300)}\n` : ''}
 Start with these files (found by matching the issue against the code):
 ${files.slice(0, 6).map((f) => `- ${f.path}: ${f.reasons.join('; ')}`).join('\n') || '- none matched; search for: ' + ctx.keywords.join(', ')}
