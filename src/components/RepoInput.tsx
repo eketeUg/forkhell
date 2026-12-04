@@ -1,3 +1,6 @@
+import { C, FONT } from '@/theme'
+import Atmosphere from './Atmosphere'
+
 interface Props {
   value: string
   onChange: (v: string) => void
@@ -9,116 +12,84 @@ interface Props {
 
 export default function RepoInput({ value, onChange, onSubmit, onDemo, loading, error }: Props) {
   return (
-    <div style={styles.wrapper}>
-      <div style={styles.logo}>🔱 ForkHell</div>
-      <div style={styles.tagline}>Your repo. Your dungeon. Your demons.</div>
+    <div style={styles.screen}>
+      <Atmosphere sigil />
 
-      <div style={styles.inputRow}>
-        <input
-          style={styles.input}
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && onSubmit()}
-          placeholder="owner/repo  or  github.com/owner/repo"
-          disabled={loading}
-          spellCheck={false}
-          autoFocus
-        />
-        <button style={styles.btn} onClick={onSubmit} disabled={loading || !value.trim()}>
-          {loading ? '⏳ Descending…' : '⚔️ Descend'}
+      <div style={styles.wrapper}>
+        <div style={styles.kicker} className="fh-flicker">✝ abandon all hope ✝</div>
+        <h1 className="fh-blood-title" style={styles.logo}>FORKHELL</h1>
+        <div style={styles.tagline}>
+          Every commit, a <span style={styles.red}>crypt</span>. Every bug, a <span style={styles.red}>demon</span>.
+          <br />Your repository is waiting for you.
+        </div>
+
+        <div className="fh-panel" style={styles.panel}>
+          <label style={styles.label} htmlFor="fh-repo">Speak the name of the cursed repository</label>
+          <input
+            id="fh-repo"
+            className="fh-input"
+            style={styles.input}
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && onSubmit()}
+            placeholder="owner/repo …if you dare"
+            disabled={loading}
+            spellCheck={false}
+            autoFocus
+          />
+          <button className="fh-btn-blood" style={styles.btn} onClick={onSubmit} disabled={loading || !value.trim()}>
+            {loading ? <span className="fh-heartbeat" style={{ display: 'inline-block' }}>Summoning…</span> : 'Descend into the pit'}
+          </button>
+
+          {error && <div style={styles.error}>☠ The ritual failed: {error}</div>}
+        </div>
+
+        <button className="fh-btn-ghost" onClick={onDemo} disabled={loading}>
+          Wander the demo crypt
         </button>
-      </div>
 
-      {error && <div style={styles.error}>⚠️ {error}</div>}
-
-      <div style={styles.or}>or</div>
-      <button style={styles.demoBtn} onClick={onDemo} disabled={loading}>
-        🎮 Try Demo Dungeon (no GitHub needed)
-      </button>
-
-      <div style={styles.footnote}>
-        Uses public GitHub API · no auth required · results cached for 10 min
+        <div style={styles.footnote}>
+          Public GitHub only · no sign-in · souls cached for 10 minutes · 🔊 sound on
+        </div>
       </div>
     </div>
   )
 }
 
 const styles: Record<string, React.CSSProperties> = {
+  screen: {
+    position: 'relative',
+    width: '100%',
+    minHeight: '100vh',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: C.void,
+    overflow: 'hidden',
+  },
   wrapper: {
+    position: 'relative',
+    zIndex: 1,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 16,
+    gap: 18,
     padding: 40,
-    fontFamily: '"Courier New", monospace',
-    color: '#e0d6f7',
-    maxWidth: 540,
+    color: C.bone,
+    maxWidth: 620,
     width: '100%',
-    margin: '0 auto',
-  },
-  logo: {
-    fontSize: 48,
-    fontWeight: 'bold',
-    color: '#c77dff',
-    textShadow: '0 0 40px #7b2ff7',
-    letterSpacing: 2,
-  },
-  tagline: {
-    fontSize: 14,
-    color: '#8b6fbf',
-    marginTop: -8,
-    letterSpacing: '0.08em',
-  },
-  inputRow: {
-    display: 'flex',
-    gap: 8,
-    width: '100%',
-  },
-  input: {
-    flex: 1,
-    padding: '10px 14px',
-    borderRadius: 6,
-    border: '2px solid #3d1a6e',
-    background: '#0d0117',
-    color: '#e0d6f7',
-    fontFamily: '"Courier New", monospace',
-    fontSize: 14,
-    outline: 'none',
-  },
-  btn: {
-    padding: '10px 18px',
-    borderRadius: 6,
-    border: 'none',
-    background: '#7b2ff7',
-    color: '#fff',
-    fontFamily: '"Courier New", monospace',
-    fontSize: 14,
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-  },
-  error: {
-    color: '#ff006e',
-    fontSize: 12,
     textAlign: 'center',
+    animation: 'fadein 2.5s ease-out',
   },
-  or: {
-    color: '#3d1a6e',
-    fontSize: 12,
-  },
-  demoBtn: {
-    padding: '8px 20px',
-    borderRadius: 20,
-    border: '1px solid #3d1a6e',
-    background: 'transparent',
-    color: '#8b6fbf',
-    fontFamily: '"Courier New", monospace',
-    fontSize: 13,
-    cursor: 'pointer',
-  },
-  footnote: {
-    fontSize: 10,
-    color: '#3d1a6e',
-    marginTop: 8,
-  },
+  kicker: { fontFamily: FONT.horror, color: C.dust, fontSize: 18, letterSpacing: '0.4em', textTransform: 'uppercase' },
+  logo: { fontSize: 'clamp(40px, 9vw, 84px)', lineHeight: 1.1, margin: '0 0 4px' },
+  tagline: { fontFamily: FONT.body, fontSize: 16, color: C.parchment, lineHeight: 1.6 },
+  red: { color: C.wound, textShadow: `0 0 8px ${C.blood}` },
+  panel: { width: '100%', padding: '26px 24px 22px', display: 'flex', flexDirection: 'column', gap: 14, marginTop: 8 },
+  label: { fontFamily: FONT.horror, fontSize: 20, color: C.bone, letterSpacing: '0.08em' },
+  input: { width: '100%', textAlign: 'center' },
+  btn: { width: '100%' },
+  error: { fontFamily: FONT.body, color: C.wound, fontSize: 14, textShadow: `0 0 6px ${C.blood}` },
+  footnote: { fontFamily: FONT.body, fontSize: 12, color: C.shadow, marginTop: 6 },
 }
