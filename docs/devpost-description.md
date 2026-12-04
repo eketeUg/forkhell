@@ -101,4 +101,4 @@ Give ForkHell any public GitHub repo. It never needs a sign-in or an AI key.
 
 ## Built with
 
-TypeScript · React · Vite · HTML5 Canvas · Web Audio API · Node.js · esbuild · Model Context Protocol SDK · zod · fast-check · vitest · GitHub REST API · Kiro (Crew, specs, steering, hooks)
+TypeScript · React · Vite · HTML5 Canvas · Web Audio API · Node.js · esbuild · Model Context Protocol SDK · zod · fast-check · vitest · GitHub REST API · Kiro Crew (specs, steering, hooks)

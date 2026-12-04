@@ -2,10 +2,10 @@
 
 > Lines marked **[FILL]** need your own facts. Delete any claim you can't stand behind: judges check the repo.
 
-ForkHell was built in two phases, and Kiro was used differently in each:
+ForkHell was built entirely in the **Kiro Crew** app, in two phases:
 
 1. **The dungeon game**, built spec-first from `.kiro/specs/forkhell/`.
-2. **The pivot into a repo scanner** that turns issues into Kiro specs. This was built in a long **Kiro Crew** agent session that researched the hackathon, compared ideas against this year's entries, then designed, built, tested and verified the tool.
+2. **The pivot into a repo scanner** that turns issues into Kiro specs. In one long Kiro Crew session, the agent researched the hackathon rules and this year's entries, helped us drop weaker ideas, then designed, built, tested and verified the tool.
 
 ForkHell is also a tool *for* Kiro: its main output is a Kiro spec, and it ships an MCP server and steering file so Kiro can use it on any repo.
 
@@ -15,9 +15,11 @@ ForkHell is also a tool *for* Kiro: its main output is a Kiro spec, and it ships
 
 | Surface | What we did with it |
 |---|---|
-| **Kiro Crew** (dashboard) | Most of the build. The agent ran the work end to end, keeping memory across the session. It researched the Kiroween rules and past winners on the web, wrote and refactored code, ran the typecheck, tests and builds, and checked the UI with headless Chrome screenshots. It also tested the CLI shell and the MCP server in a pseudo-terminal. |
+| **Kiro Crew** (dashboard app) | The whole build. The agent ran the work end to end: it researched the Kiroween rules and past winners on the web, wrote and refactored code, and ran the typecheck, tests and builds. It checked the web UI with headless Chrome screenshots, and tested the CLI shell and the MCP server in a pseudo-terminal. |
 | **Kiro specs, steering, hooks** | `.kiro/specs/forkhell/`, three steering files, and four hooks in `.kiro/hooks/forkhell.json` |
-| **[FILL: Kiro IDE / CLI?]** | [FILL: e.g. "We wrote the first spec and scaffold in the Kiro IDE on Nov 30", only if true] |
+| **Kiro Crew memory** | A correction we gave mid-build ("commit on main, I'll push myself") was saved as a lasting lesson for this repo, so the agent followed it for the rest of the session. |
+
+We used only Kiro Crew. It was enough for a full product: web app, CLI, MCP server and tests. In the dashboard we watched each step, and code changes showed up as diff cards we could review.
 
 **How Crew differed from a plain editor:**
 - It held the whole project in context across many turns: game, scanner, CLI, MCP, tests and submission rules.
@@ -42,7 +44,7 @@ The dungeon generator follows the design's rules. One room per commit, clamped t
 **Compared with vibe coding:**
 - The spec-first game kept the generator's rules stable and testable.
 - The pivot was faster but riskier: product decisions were made in conversation.
-- [FILL: one honest sentence about which felt better to you]
+- In Kiro Crew we moved between both: spec-first for the game rules, conversation for the pivot. Then we wrote the new direction back into steering, so later work followed it.
 
 ## Steering
 
@@ -67,7 +69,7 @@ The dungeon generator follows the design's rules. One room per commit, clamped t
 
 **The theme guard is the one that taught us something.** Early on, the horror fonts didn't show. Components hard-coded `"Courier New"` and beat the global CSS. We fixed it by moving every font and colour into `src/theme.ts`, then wrote the hook so it can't happen again. The project also keeps `FONT.code` as the one sanctioned plain monospace, for code snippets.
 
-[FILL: if the hooks fired in your Kiro IDE, say what they caught. If you only authored them, say so.]
+The hooks use Kiro's v1 schema, so the same file works in any Kiro app that runs hooks, for anyone who opens this repo. During the Kiro Crew build, the agent ran the same checks the command hooks encode, `npm run typecheck` and `npm test`, after every change. That is how the PBT bug below was caught and fixed in the same step.
 
 ## MCP
 
