@@ -7255,10 +7255,6 @@ var require_dist = __commonJS({
   }
 });
 
-// cli/forkhell.ts
-import { writeFileSync as writeFileSync2 } from "node:fs";
-import { join as join2 } from "node:path";
-
 // src/core/github.ts
 var API = "https://api.github.com";
 var RAW = "https://raw.githubusercontent.com";
@@ -7377,7 +7373,8 @@ function toIssue(i) {
     updatedAt: i.updated_at,
     comments: i.comments ?? 0,
     reactions: i.reactions?.total_count ?? 0,
-    assignees: (i.assignees ?? []).length
+    assignees: (i.assignees ?? []).length,
+    state: i.state === "closed" ? "closed" : "open"
   };
 }
 
@@ -7794,14 +7791,14 @@ ${issue2.body}`;
   for (const m of text2.matchAll(/`([^`\n]{2,60})`/g)) for (const w of m[1].match(/[A-Za-z_$][\w$]{2,}/g) ?? []) if (!noisy(w)) idents.add(w);
   for (const m of text2.matchAll(/\b([a-z]+[A-Z][A-Za-z0-9]+|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]+|[a-z0-9]+_[a-z0-9_]+)\b/g)) idents.add(m[1]);
   for (const m of text2.matchAll(/at\s+([\w$.<>]+)\s+\(/g)) idents.add(m[1].split(".").pop());
-  const words = new Set(
+  const words2 = new Set(
     (issue2.title.toLowerCase().match(/[a-z][a-z0-9-]{3,}/g) ?? []).filter((w) => !STOP.has(w))
   );
   const errors = [...new Set((text2.match(/^.*\b(?:\w*Error|Exception|panic|FATAL|Traceback)\b.*$/gm) ?? []).map((l) => l.trim().slice(0, 160)))].slice(0, 4);
   return {
     paths: [...paths].slice(0, 20),
     idents: [...idents].filter((w) => !STOP.has(w.toLowerCase())).slice(0, 25),
-    words: [...words].slice(0, 12),
+    words: [...words2].slice(0, 12),
     errors
   };
 }
@@ -7812,7 +7809,7 @@ function issueSections(body) {
     const t = m[1].replace(/<!--[\s\S]*?-->/g, "").trim();
     return t ? t.slice(0, 800) : void 0;
   };
-  const head = (words) => new RegExp(`(?:^|\\n)[ \\t]*(?:#{1,6}[ \\t]+|\\*\\*)[^\\n]*?(?:${words})[^\\n]*\\n([\\s\\S]*?)(?=\\n[ \\t]*#{1,6}[ \\t]|\\n[ \\t]*\\*\\*[^\\n]+\\*\\*[ \\t:]*\\n|$)`, "i");
+  const head = (words2) => new RegExp(`(?:^|\\n)[ \\t]*(?:#{1,6}[ \\t]+|\\*\\*)[^\\n]*?(?:${words2})[^\\n]*\\n([\\s\\S]*?)(?=\\n[ \\t]*#{1,6}[ \\t]|\\n[ \\t]*\\*\\*[^\\n]+\\*\\*[ \\t:]*\\n|$)`, "i");
   return {
     steps: grab(head("reproduc|\\brepro\\b|steps")),
     expected: grab(head("expected|should happen|desired")),
@@ -7930,8 +7927,8 @@ function buildIssueContext(issue2, analysis, contents, prs, now = Date.now()) {
     errors: clues.errors
   };
 }
-function rankIssues(issues, now = Date.now()) {
-  return issues.map((issue2) => ({ issue: issue2, haunt: hauntScore(issue2, now) })).sort((a, b) => b.haunt.total - a.haunt.total);
+function rankIssues(issues2, now = Date.now()) {
+  return issues2.map((issue2) => ({ issue: issue2, haunt: hauntScore(issue2, now) })).sort((a, b) => b.haunt.total - a.haunt.total);
 }
 
 // src/core/spec.ts
@@ -8088,9 +8085,9 @@ Do not change unrelated code.
 
 // src/core/report.ts
 var label = (s) => s.replace(/\s+/g, " ").replace(/[[\]]/g, "").trim().slice(0, 120);
-function pct(map2) {
-  const total = Object.values(map2).reduce((a, b) => a + b, 0) || 1;
-  return Object.entries(map2).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v / total * 100)]);
+function pct(map3) {
+  const total = Object.values(map3).reduce((a, b) => a + b, 0) || 1;
+  return Object.entries(map3).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v / total * 100)]);
 }
 function moduleMermaid(a, max = 14) {
   const mods = a.modules.slice(0, max).map((m) => m.name);
@@ -8100,16 +8097,16 @@ function moduleMermaid(a, max = 14) {
   for (const e of a.edges) if (mods.includes(e.from) && mods.includes(e.to)) lines.push(`  ${id(e.from)} -->|${e.weight}| ${id(e.to)}`);
   return lines.join("\n");
 }
-function goodFirstIssues(issues) {
-  const labelled = issues.filter((i) => i.labels.some((l) => /good first|beginner|easy|starter|help wanted|first-timers/i.test(l)));
-  const pool = labelled.length ? labelled : issues.filter((i) => i.comments <= 3 && i.assignees === 0 && i.body.length < 1500);
+function goodFirstIssues(issues2) {
+  const labelled = issues2.filter((i) => i.labels.some((l) => /good first|beginner|easy|starter|help wanted|first-timers/i.test(l)));
+  const pool = labelled.length ? labelled : issues2.filter((i) => i.comments <= 3 && i.assignees === 0 && i.body.length < 1500);
   return rankIssues(pool).reverse().slice(0, 5).map((r) => r.issue);
 }
-function buildReport(repo, a, issues = []) {
+function buildReport(repo, a, issues2 = []) {
   const langs = pct(a.languages).slice(0, 5);
-  const ranked = rankIssues(issues);
+  const ranked = rankIssues(issues2);
   const run = Object.entries(a.scripts).filter(([k]) => /^(dev|start|build|test|lint|serve|typecheck)$/.test(k));
-  const firsts = goodFirstIssues(issues);
+  const firsts = goodFirstIssues(issues2);
   return `# ${repo.owner}/${repo.name}: ForkHell breakdown
 
 ${repo.description || a.readmeSummary || "No description."}
@@ -8122,7 +8119,7 @@ ${repo.description && a.readmeSummary && a.readmeSummary !== repo.description ? 
 | Built with | ${a.frameworks.join(", ") || "no framework detected"} |
 | Size | ${a.totalFiles} files (${a.scannedFiles} code files scanned) |
 | Tests | ${a.testFiles} test files${a.testDirs.length ? ` in ${a.testDirs.map((d) => `\`${d}\``).join(", ")}` : ""} |
-| Open issues | ${issues.length}${ranked[0] ? ` (worst haunt score ${ranked[0].haunt.total})` : ""} |
+| Open issues | ${issues2.length}${ranked[0] ? ` (worst haunt score ${ranked[0].haunt.total})` : ""} |
 
 ## How to run it
 
@@ -8175,6 +8172,10 @@ var CRC_TABLE = (() => {
   }
   return t;
 })();
+
+// cli/commands.ts
+import { writeFileSync as writeFileSync3 } from "node:fs";
+import { join as join3 } from "node:path";
 
 // cli/shared.ts
 import { execFileSync } from "node:child_process";
@@ -8286,6 +8287,528 @@ function writeSpec(root, spec) {
     writeFileSync(p, text2);
     return p;
   });
+}
+
+// cli/sound.ts
+import { spawn } from "node:child_process";
+import { existsSync as existsSync2, mkdirSync as mkdirSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { tmpdir } from "node:os";
+import { join as join2 } from "node:path";
+var RATE = 22050;
+var enabled = !!process.stderr.isTTY && !process.env.CI && !process.env.FORKHELL_NO_SOUND && !process.argv.includes("--mute");
+function setSound(on) {
+  enabled = on;
+}
+function soundOn() {
+  return enabled;
+}
+function buffer(seconds) {
+  return new Float32Array(Math.ceil(seconds * RATE));
+}
+function noiseGen(seed = 1) {
+  let s = seed >>> 0;
+  return () => {
+    s = s * 1664525 + 1013904223 >>> 0;
+    return s / 4294967295 * 2 - 1;
+  };
+}
+function tone(out, at, dur, f0, f1, gain, shape = "sine", decay = 4, vibrato = 0) {
+  let phase = 0;
+  const start = Math.floor(at * RATE);
+  const n = Math.floor(dur * RATE);
+  for (let i = 0; i < n && start + i < out.length; i++) {
+    const t = i / n;
+    const f = f0 * Math.pow(f1 / f0, t) + (vibrato ? Math.sin(i / RATE * 2 * Math.PI * 7) * vibrato : 0);
+    phase += f / RATE;
+    const p = phase % 1;
+    const w = shape === "sine" ? Math.sin(2 * Math.PI * p) : shape === "saw" ? 2 * p - 1 : p < 0.5 ? 1 : -1;
+    const env2 = Math.min(1, i / (0.01 * RATE)) * Math.exp(-decay * t);
+    out[start + i] += w * env2 * gain;
+  }
+}
+function noise(out, at, dur, gain, lowpass, highpass = false, decay = 3, wobble = 0, seed = 7) {
+  const rnd = noiseGen(seed);
+  let y = 0;
+  const start = Math.floor(at * RATE);
+  const n = Math.floor(dur * RATE);
+  for (let i = 0; i < n && start + i < out.length; i++) {
+    const x = rnd();
+    y = lowpass * y + (1 - lowpass) * x;
+    const v = highpass ? x - y : y;
+    const t = i / n;
+    const roll = wobble ? 0.6 + 0.4 * Math.sin(t * Math.PI * wobble) ** 2 : 1;
+    const env2 = Math.min(1, i / (5e-3 * RATE)) * Math.exp(-decay * t) * roll;
+    out[start + i] += v * env2 * gain;
+  }
+}
+var RECIPES = {
+  thunder: () => {
+    const b = buffer(3.2);
+    noise(b, 0, 0.25, 0.9, 0.2, true, 8, 0, 3);
+    noise(b, 0.05, 3.1, 2.8, 0.985, false, 1.6, 5, 11);
+    tone(b, 0, 2.6, 52, 34, 0.35, "sine", 1.5);
+    return b;
+  },
+  toll: () => {
+    const b = buffer(3);
+    for (const [ratio, g] of [[0.5, 0.35], [1, 0.5], [1.19, 0.25], [1.56, 0.2], [2, 0.18], [2.51, 0.1], [2.66, 0.08]]) {
+      tone(b, 0, 3, 196 * ratio, 196 * ratio * 0.998, g, "sine", 2.2 + ratio);
+    }
+    return b;
+  },
+  scream: () => {
+    const b = buffer(1.3);
+    for (const [f, g] of [[1180, 0.12], [1250, 0.1], [1320, 0.08], [880, 0.08]]) tone(b, 0, 1.2, f, f * 0.35, g, "saw", 2.5, 40);
+    noise(b, 0, 1, 0.35, 0.5, true, 3, 0, 5);
+    tone(b, 0, 0.9, 70, 30, 0.5, "sine", 3);
+    return b;
+  },
+  growl: () => {
+    const b = buffer(0.9);
+    tone(b, 0, 0.85, 78, 38, 0.35, "saw", 2, 6);
+    noise(b, 0, 0.8, 0.6, 0.95, false, 2.5, 3, 9);
+    return b;
+  },
+  heartbeat: () => {
+    const b = buffer(1.1);
+    tone(b, 0, 0.22, 62, 38, 0.9, "sine", 5);
+    tone(b, 0.2, 0.26, 54, 32, 0.7, "sine", 5);
+    return b;
+  },
+  drip: () => {
+    const b = buffer(0.7);
+    tone(b, 0, 0.12, 1500, 900, 0.35, "sine", 6);
+    tone(b, 0.2, 0.15, 1460, 860, 0.15, "sine", 6);
+    tone(b, 0.42, 0.2, 1420, 820, 0.07, "sine", 6);
+    return b;
+  }
+};
+function wav(samples) {
+  let peak = 0;
+  for (const s of samples) peak = Math.max(peak, Math.abs(s));
+  const norm = peak > 0 ? 0.85 / peak : 1;
+  const data = Buffer.alloc(samples.length * 2);
+  samples.forEach((s, i) => data.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(s * norm * 32767))), i * 2));
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0);
+  h.writeUInt32LE(36 + data.length, 4);
+  h.write("WAVE", 8);
+  h.write("fmt ", 12);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(RATE, 24);
+  h.writeUInt32LE(RATE * 2, 28);
+  h.writeUInt16LE(2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write("data", 36);
+  h.writeUInt32LE(data.length, 40);
+  return Buffer.concat([h, data]);
+}
+var DIR = join2(tmpdir(), "forkhell-sounds-v1");
+function fileFor(name) {
+  try {
+    const p = join2(DIR, `${name}.wav`);
+    if (!existsSync2(p)) {
+      mkdirSync2(DIR, { recursive: true });
+      writeFileSync2(p, wav(RECIPES[name]()));
+    }
+    return p;
+  } catch {
+    return null;
+  }
+}
+function player(file2, volume) {
+  if (process.platform === "darwin") return [["afplay", ["-v", String(volume), file2]]];
+  if (process.platform === "win32") return [["powershell", ["-NoProfile", "-Command", `(New-Object Media.SoundPlayer '${file2.replace(/'/g, "''")}').PlaySync()`]]];
+  return [["paplay", [file2]], ["aplay", ["-q", file2]]];
+}
+function play(name, volume = 0.6) {
+  if (!enabled) return;
+  const file2 = fileFor(name);
+  if (!file2) return;
+  const tryNext = (list) => {
+    const [cmd, args2] = list[0] ?? [];
+    if (!cmd) return;
+    try {
+      const child = spawn(cmd, args2, { stdio: "ignore", detached: true });
+      child.on("error", () => tryNext(list.slice(1)));
+      child.unref();
+    } catch {
+      tryNext(list.slice(1));
+    }
+  };
+  tryNext(player(file2, volume));
+}
+
+// cli/ui.ts
+var env = process.env;
+var outTTY = !!process.stdout.isTTY;
+var errTTY = !!process.stderr.isTTY;
+var colorOn = !env.NO_COLOR && env.TERM !== "dumb" && (outTTY || errTTY || !!env.FORCE_COLOR);
+var truecolor = /truecolor|24bit/i.test(env.COLORTERM ?? "") || /iTerm|WezTerm|vscode|ghostty|Hyper/i.test(env.TERM_PROGRAM ?? "");
+var animOn = errTTY && !env.CI && !env.FORKHELL_NO_ANIM && !process.argv.includes("--quiet");
+var P = {
+  wound: [255, 30, 45],
+  fresh: [196, 22, 28],
+  blood: [138, 0, 0],
+  rust: [90, 10, 10],
+  ember: [255, 122, 26],
+  bone: [216, 203, 180],
+  parchment: [185, 165, 138],
+  dust: [122, 106, 88],
+  bile: [122, 138, 42]
+};
+function to256([r, g, b]) {
+  const q = (v) => Math.round(v / 255 * 5);
+  return 16 + 36 * q(r) + 6 * q(g) + q(b);
+}
+function fg(rgb, s) {
+  if (!colorOn) return s;
+  return truecolor ? `\x1B[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${s}\x1B[39m` : `\x1B[38;5;${to256(rgb)}m${s}\x1B[39m`;
+}
+var bold = (s) => colorOn ? `\x1B[1m${s}\x1B[22m` : s;
+var dim = (s) => colorOn ? `\x1B[2m${s}\x1B[22m` : s;
+var italic = (s) => colorOn ? `\x1B[3m${s}\x1B[23m` : s;
+var red = (s) => fg(P.wound, s);
+var blood = (s) => fg(P.fresh, s);
+var ember = (s) => fg(P.ember, s);
+var bone = (s) => fg(P.bone, s);
+var dust = (s) => fg(P.dust, s);
+var parch = (s) => fg(P.parchment, s);
+var bile = (s) => fg(P.bile, s);
+var ANSI = /\x1b\[[0-9;]*m/g;
+var visible = (s) => s.replace(ANSI, "").length;
+var mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
+var LOGO = [
+  "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2557     \u2588\u2588\u2557     ",
+  "\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255D\u2588\u2588\u2554\u2550\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2551 \u2588\u2588\u2554\u255D\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255D\u2588\u2588\u2551     \u2588\u2588\u2551     ",
+  "\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255D\u2588\u2588\u2588\u2588\u2588\u2554\u255D \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551     \u2588\u2588\u2551     ",
+  "\u2588\u2588\u2554\u2550\u2550\u255D  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2588\u2588\u2557 \u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u255D  \u2588\u2588\u2551     \u2588\u2588\u2551     ",
+  "\u2588\u2588\u2551     \u255A\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255D\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551  \u2588\u2588\u2557\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557",
+  "\u255A\u2550\u255D      \u255A\u2550\u2550\u2550\u2550\u2550\u255D \u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D"
+];
+var DRIPS = { 1: 2, 4: 1, 9: 3, 14: 1, 19: 2, 25: 1, 28: 3, 34: 2, 40: 1, 44: 3, 49: 2, 55: 1, 58: 2, 63: 3 };
+function dripLines(grow = 1) {
+  const out = [];
+  for (let row = 0; row < 3; row++) {
+    let line = "";
+    for (let c = 0; c < LOGO[0].length; c++) {
+      const len = Math.round((DRIPS[c] ?? 0) * grow);
+      line += len > row ? len === row + 1 ? "\u25BE" : "\u2503" : " ";
+    }
+    out.push(line);
+  }
+  return out;
+}
+function paintLogo(mode, grow = 1) {
+  const rows = LOGO.map((l, i) => {
+    if (mode === "flash") return "  " + bold(fg(mix([255, 250, 255], P.bone, i / (LOGO.length - 1)), l));
+    const c = fg(mix(P.wound, P.blood, i / (LOGO.length - 1)), l);
+    return "  " + (mode === "dim" ? dim(c) : c);
+  });
+  const drips = dripLines(grow).map((l, i) => "  " + fg(mix(P.fresh, P.rust, i / 2), l));
+  return [...rows, ...drips];
+}
+var narrow = () => (process.stderr.columns || 80) < LOGO[0].length + 4;
+var SMALL = () => [`  ${bold(red("\u2620  F O R K H E L L  \u2620"))}`];
+function logoLines() {
+  return narrow() ? SMALL() : paintLogo("blood");
+}
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function showLogo(onSound) {
+  if (!animOn || narrow()) {
+    process.stderr.write("\n" + logoLines().join("\n") + "\n");
+    return;
+  }
+  const h = LOGO.length + 3;
+  const redraw = (lines) => process.stderr.write(`\x1B[${h}A` + lines.map((l) => `\x1B[2K${l}`).join("\n") + "\n");
+  process.stderr.write("\n\x1B[?25l");
+  const first = paintLogo("blood", 0);
+  for (const l of first) {
+    process.stderr.write(l + "\n");
+    await sleep(40);
+  }
+  onSound?.("drip");
+  for (let f = 1; f <= 6; f++) {
+    redraw(paintLogo("blood", f / 6));
+    await sleep(80);
+  }
+  onSound?.("thunder");
+  for (const [mode, ms] of [["flash", 70], ["blood", 60], ["flash", 45], ["blood", 140]]) {
+    redraw(paintLogo(mode));
+    await sleep(ms);
+  }
+  for (const [mode, ms] of [["dim", 70], ["blood", 90], ["dim", 50], ["blood", 0]]) {
+    redraw(paintLogo(mode));
+    if (ms) await sleep(ms);
+  }
+  process.stderr.write("\x1B[?25h");
+}
+var OMENS = [
+  "The crypt remembers every commit you forgot.",
+  "Something in the backlog has been waiting for you.",
+  "Every unanswered issue is a door left open in the dark.",
+  "The oldest bugs are the hungriest.",
+  "Read the bones before you raise the dead.",
+  "It compiles. That is what they all said.",
+  "Somewhere, a TODO is whispering your name.",
+  "No test has ever been written down here."
+];
+function omen() {
+  return OMENS[Math.floor(Math.random() * OMENS.length)];
+}
+function banner(what) {
+  process.stderr.write(`
+  ${red("\u2620")} ${bold(blood("FORKHELL"))} ${dust("\xB7")} ${bone(what)}
+`);
+}
+var FRAMES = ["\u25DC", "\u25E0", "\u25DD", "\u25DE", "\u25E1", "\u25DF"];
+function spinner(text2) {
+  let msg = text2;
+  let i = 0;
+  let timer;
+  const draw = () => process.stderr.write(`\r\x1B[2K  ${red(FRAMES[i++ % FRAMES.length])} ${parch(msg)}`);
+  if (errTTY) {
+    process.stderr.write("\x1B[?25l");
+    draw();
+    timer = setInterval(draw, 90);
+  }
+  const stop = (final) => {
+    if (timer) clearInterval(timer);
+    if (errTTY) process.stderr.write(`\r\x1B[2K${final ? `  ${final}
+` : ""}\x1B[?25h`);
+    else if (final) process.stderr.write(`  ${final.replace(ANSI, "")}
+`);
+  };
+  return {
+    update: (t) => {
+      msg = t;
+    },
+    succeed: (t) => stop(`${bile("\u271D")} ${bone(t)}`),
+    fail: (t) => stop(`${red("\u2620")} ${red(t)}`),
+    stop: () => stop()
+  };
+}
+function hauntBar(score, width = 10) {
+  const filled = Math.round(score / 100 * width);
+  let s = "";
+  for (let i = 0; i < width; i++) {
+    const t = i / (width - 1);
+    const c = t < 0.5 ? mix(P.parchment, P.ember, t * 2) : mix(P.ember, P.wound, (t - 0.5) * 2);
+    s += i < filled ? fg(c, "\u2588") : fg(P.rust, "\u2591");
+  }
+  return s;
+}
+function levelTag(level) {
+  if (level === "haunted") return bold(red("HAUNTED "));
+  if (level === "restless") return ember("RESTLESS");
+  return dust("AT REST ");
+}
+function box(title, lines) {
+  const width = Math.min(Math.max(visible(title) + 4, ...lines.map(visible)) + 2, (process.stdout.columns || 100) - 4);
+  const pad = (s) => s + " ".repeat(Math.max(0, width - visible(s)));
+  const edge = (s) => blood(s);
+  return [
+    `  ${edge("\u256D\u2500")} ${bold(red(title))} ${edge("\u2500".repeat(Math.max(0, width - visible(title) - 2)) + "\u256E")}`,
+    ...lines.map((l) => `  ${edge("\u2502")} ${pad(l)}${edge("\u2502")}`),
+    `  ${edge("\u2570" + "\u2500".repeat(width + 1) + "\u256F")}`
+  ].join("\n");
+}
+function colorMarkdown(md) {
+  if (!colorOn || !outTTY) return md;
+  let inCode = false;
+  return md.split("\n").map((l) => {
+    if (l.startsWith("```")) {
+      inCode = !inCode;
+      return dust(l);
+    }
+    if (inCode) return parch(l);
+    if (/^# /.test(l)) return bold(red(l));
+    if (/^#{2,} /.test(l)) return bold(blood(l));
+    if (/^\|[-| ]+\|$/.test(l)) return fg(P.rust, l);
+    if (l.startsWith("|")) return l.split("|").map((c, i, a) => i === 0 || i === a.length - 1 ? c : bone(c)).join(fg(P.rust, "|"));
+    if (/^> /.test(l)) return italic(parch(l));
+    return l.replace(/`([^`]+)`/g, (_, c) => ember(c)).replace(/\*\*([^*]+)\*\*/g, (_, c) => bold(bone(c))).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => `${bone(t)} ${dust(`(${u})`)}`);
+  }).join("\n");
+}
+
+// cli/commands.ts
+var RitualError = class extends Error {
+};
+var cmdName = (s, rest) => s.shell ? rest : `forkhell ${rest}`;
+function pickRepo(s, explicit, dir = ".") {
+  const r = explicit ?? s.repo ?? repoFromGit(dir);
+  if (!r) throw new RitualError(s.shell ? "No repo yet. Type: use owner/repo" : "This folder has no GitHub remote. Pass --repo owner/repo.");
+  const { owner, repo } = parseRepo(r);
+  s.repo = `${owner}/${repo}`;
+  return s.repo;
+}
+async function explain(gh, s, target, flags) {
+  const what = target ?? s.repo ?? ".";
+  banner(`reading the bones of ${what === "." ? "this folder" : what}`);
+  const spin = spinner("Opening the crypt\u2026");
+  try {
+    const t = await resolveTarget(gh, { repo: what });
+    if (t.remote) s.repo = `${t.remote.owner}/${t.remote.repo}`;
+    const { analysis } = await scan(t, (d, n) => spin.update(`Reading the bones\u2026 ${d}/${n} files`));
+    spin.update("Counting the demons\u2026");
+    const issues2 = t.remote ? await gh.issues(t.remote.owner, t.remote.repo).catch(() => []) : [];
+    const md = buildReport(t.info, analysis, issues2);
+    spin.succeed(`${analysis.scannedFiles} files read \xB7 ${analysis.modules.length} modules \xB7 ${issues2.length} open issues`);
+    play("toll", 0.4);
+    if (flags.out) {
+      writeFileSync3(String(flags.out), md);
+      process.stderr.write(`  ${bile("\u271D")} ${bone("Breakdown written to")} ${ember(String(flags.out))}
+
+`);
+    } else process.stdout.write("\n" + colorMarkdown(md) + "\n");
+  } catch (e) {
+    spin.fail("The crypt would not open");
+    throw e;
+  }
+}
+async function map(gh, s, target) {
+  const what = target ?? s.repo ?? ".";
+  banner(`mapping ${what === "." ? "this folder" : what}`);
+  const spin = spinner("Tracing the passages\u2026");
+  try {
+    const t = await resolveTarget(gh, { repo: what });
+    if (t.remote) s.repo = `${t.remote.owner}/${t.remote.repo}`;
+    const { analysis } = await scan(t, (d, n) => spin.update(`Tracing the passages\u2026 ${d}/${n} files`));
+    spin.succeed(`${analysis.modules.length} modules \xB7 ${analysis.edges.length} passages between them`);
+    process.stdout.write(moduleMermaid(analysis) + "\n");
+  } catch (e) {
+    spin.fail("The passages are blocked");
+    throw e;
+  }
+}
+async function issues(gh, s, flags) {
+  const full = pickRepo(s, flags.repo ? String(flags.repo) : void 0);
+  const r = parseRepo(full);
+  banner(`counting the demons of ${full}`);
+  const spin = spinner("Listening at the graves\u2026");
+  let list;
+  try {
+    list = await gh.issues(r.owner, r.repo);
+  } catch (e) {
+    spin.fail("The graves are silent");
+    throw e;
+  }
+  const ranked = rankIssues(list).slice(0, Number(flags.limit ?? 20));
+  spin.succeed(`${list.length} open issues`);
+  play(ranked.some((x) => x.haunt.level === "haunted") ? "growl" : "heartbeat", 0.5);
+  const cols = process.stdout.columns || 100;
+  const titleW = Math.max(20, Math.min(70, cols - 44));
+  console.log(`
+  ${dust("score haunt      level    issue   title")}`);
+  for (const { issue: issue2, haunt } of ranked) {
+    const n = String(haunt.total).padStart(3);
+    const score = haunt.level === "haunted" ? bold(red(n)) : haunt.level === "restless" ? ember(n) : dust(n);
+    const title = issue2.title.length > titleW ? issue2.title.slice(0, titleW - 1) + "\u2026" : issue2.title.padEnd(titleW);
+    console.log(`  ${score}   ${hauntBar(haunt.total)} ${levelTag(haunt.level)} ${blood(("#" + issue2.number).padEnd(7))} ${bone(title)} ${dust(issue2.labels.slice(0, 3).join(", "))}`);
+  }
+  if (!ranked.length) console.log(`  ${bile("\u271D")} ${bone("No open issues. This repo is at peace.")}`);
+  else console.log(`
+  ${dust("Bind one into a Kiro spec:")} ${bone(cmdName(s, `fix ${ranked[0].issue.number}`))} ${dust("(use the issue number, not the score)")}
+`);
+}
+async function fix(gh, s, nArg, flags) {
+  const n = Number(String(nArg ?? "").replace(/^#/, ""));
+  if (!Number.isInteger(n) || n <= 0) throw new RitualError(`Name the issue by its number: ${cmdName(s, "fix <number>")}`);
+  const dir = String(flags.dir ?? ".");
+  const full = pickRepo(s, flags.repo ? String(flags.repo) : void 0, dir);
+  const r = parseRepo(full);
+  banner(`summoning #${n} from ${full}`);
+  const spin = spinner("Opening the crypt\u2026");
+  try {
+    const t = await resolveTarget(gh, { repo: full, dir });
+    spin.update(t.dir ? "Reading your clone\u2026" : "Reading the repo from GitHub\u2026");
+    scan(t, (d, m) => spin.update(`Reading the bones\u2026 ${d}/${m} files`));
+    const { ctx, spec } = await issueSpec(gh, t, n);
+    if (ctx.issue.state === "closed" && !flags.force) {
+      const open2 = await gh.issues(r.owner, r.repo).catch(() => []);
+      const byScore = rankIssues(open2).filter((x) => x.haunt.total === n).map((x) => x.issue.number);
+      const year = new Date(ctx.issue.createdAt).getFullYear();
+      spin.fail(`#${n} is already dead`);
+      throw new RitualError(
+        `#${n} "${ctx.issue.title.slice(0, 50)}" is a closed issue from ${year}.` + (byScore.length ? ` ${n} is the haunt score of ${byScore.slice(0, 3).map((x) => `#${x}`).join(", ")}. Try: ${cmdName(s, `fix ${byScore[0]}`)}.` : "") + ` To bind the closed one anyway: ${cmdName(s, `fix ${n} --force`)}`
+      );
+    }
+    spin.update("Binding the spec\u2026");
+    writeSpec(dir, spec);
+    spin.succeed(`#${n} bound into a Kiro spec`);
+    play("scream", 0.45);
+    const h = ctx.haunt;
+    const lines = [
+      bone(ctx.issue.title.slice(0, 70)),
+      `${hauntBar(h.total)} ${bold(String(h.total))}${dust("/100")} ${levelTag(h.level)} ${dust(`age ${h.age} \xB7 silence ${h.silence} \xB7 pain ${h.pain}`)}`,
+      "",
+      ...["requirements.md", "design.md", "tasks.md", "prompt.md"].map((f) => `${bile("\u271D")} ${parch(join3(spec.dir, f))}`)
+    ];
+    if (ctx.files.length) {
+      lines.push("", bold(bone("Where the demon hides")));
+      for (const f of ctx.files.slice(0, 5)) lines.push(`${ember(String(f.score).padStart(3))} ${bone(f.path)} ${dust(f.reasons[0] ?? "")}`);
+    }
+    if (ctx.relatedPRs.length) {
+      lines.push("", bold(bone("Those who tried before")));
+      for (const p of ctx.relatedPRs.slice(0, 3)) lines.push(`${blood("#" + p.pr.number)} ${parch(p.pr.title.slice(0, 60))} ${dust(`(${p.pr.state})`)}`);
+    }
+    console.log("\n" + box(`\u2620 #${n}`, lines));
+    console.log(`
+  ${dust("Next:")} ${bone("open this folder in Kiro, pick the spec, confirm the REFINE lines, run the tasks.")}
+`);
+  } catch (e) {
+    spin.fail("The summoning failed");
+    if (e instanceof Error && /not found/i.test(e.message)) {
+      const open2 = await gh.issues(r.owner, r.repo).catch(() => []);
+      const byScore = rankIssues(open2).filter((x) => x.haunt.total === n).map((x) => `#${x.issue.number}`);
+      if (byScore.length) throw new RitualError(`There is no issue #${n}. ${n} is the haunt score of ${byScore.slice(0, 3).join(", ")}. Try: ${cmdName(s, `fix ${byScore[0].slice(1)}`)}`);
+    }
+    throw e;
+  }
+}
+function help(s, version2) {
+  const w = (t) => process.stderr.write(t + "\n");
+  const rituals = s.shell ? [
+    ["use", "<owner/repo>", "Choose the repo to haunt (remembered)"],
+    ["explain", "[owner/repo | dir]", "Read the bones: how it works, where to start"],
+    ["issues", "[--limit N]", "Count the demons, most haunted first"],
+    ["fix", "<issue number>", "Bind an issue into a Kiro spec"],
+    ["map", "[owner/repo | dir]", "Draw the crypt's module map (Mermaid)"],
+    ["sound", "on | off", "Thunder, tolls and screams"],
+    ["clear", "", "Wipe the screen"],
+    ["exit", "", "Leave the crypt (or Ctrl+C twice)"]
+  ] : [
+    ["explain", "[dir | owner/repo] [--out FILE]", "Read the bones: how a repo works, where to start"],
+    ["issues", "[--repo owner/repo] [--limit N]", "Count the demons, most haunted first"],
+    ["fix <n>", "[--repo owner/repo] [--dir .]", "Bind an issue into a Kiro spec"],
+    ["map", "[dir | owner/repo]", "Draw the crypt's module map (Mermaid)"],
+    ["shell", "", "Stay in the crypt: an interactive prompt"],
+    ["mcp", "", "Open a door for AI agents (MCP on stdio)"]
+  ];
+  w(`  ${italic(dust(omen()))}  ${dust(`v${version2}`)}
+`);
+  w(`  ${bold(bone("RITUALS"))}`);
+  for (const [c, a, d] of rituals) w(`    ${bold(red(c.padEnd(8)))} ${ember(a.padEnd(s.shell ? 20 : 34))} ${parch(d)}`);
+  if (s.shell) {
+    w(`
+  ${bold(bone("TRY"))}`);
+    for (const ex of ["use expressjs/express", "issues", "fix 7532", "explain pallets/flask"]) w(`    ${red("\u203A")} ${bone(ex)}`);
+  } else {
+    w(`
+  ${bold(bone("EXAMPLES"))}`);
+    for (const ex of ["forkhell", "forkhell issues --repo pallets/flask", "forkhell fix 7532 --repo expressjs/express", "forkhell explain . --out FORKHELL.md"]) w(`    ${dust("$")} ${bone(ex)}`);
+    w(`
+  ${bold(bone("SPELLS"))}`);
+    w(`    ${ember("GITHUB_TOKEN")}${dust(" \xB7 ")}${ember("GH_TOKEN")}${dust(" \xB7 ")}${ember("gh auth login")}   ${parch("more GitHub calls (optional, 60/hour without)")}`);
+    w(`    ${ember("NO_COLOR=1")}                                ${parch("plain text")}`);
+    w(`    ${ember("FORKHELL_NO_ANIM=1")}${dust(" \xB7 ")}${ember("--quiet")}              ${parch("no animation")}`);
+    w(`    ${ember("FORKHELL_NO_SOUND=1")}${dust(" \xB7 ")}${ember("--mute")}              ${parch("no sound")}`);
+  }
+  w(`
+  ${dust("Read-only on GitHub. The only files it writes are the specs you ask for.")}
+`);
 }
 
 // cli/mcp.ts
@@ -8448,7 +8971,7 @@ var ZodError = class _ZodError extends Error {
   get errors() {
     return this.issues;
   }
-  constructor(issues) {
+  constructor(issues2) {
     super();
     this.issues = [];
     this.addIssue = (sub) => {
@@ -8464,7 +8987,7 @@ var ZodError = class _ZodError extends Error {
       this.__proto__ = actualProto;
     }
     this.name = "ZodError";
-    this.issues = issues;
+    this.issues = issues2;
   }
   format(_mapper) {
     const mapper = _mapper || function(issue2) {
@@ -8549,8 +9072,8 @@ var ZodError = class _ZodError extends Error {
     return this.flatten();
   }
 };
-ZodError.create = (issues) => {
-  const error62 = new ZodError(issues);
+ZodError.create = (issues2) => {
+  const error62 = new ZodError(issues2);
   return error62;
 };
 
@@ -8680,8 +9203,8 @@ var makeIssue = (params) => {
   }
   let errorMessage = "";
   const maps = errorMaps.filter((m) => !!m).slice().reverse();
-  for (const map2 of maps) {
-    errorMessage = map2(fullIssue, { data, defaultError: errorMessage }).message;
+  for (const map3 of maps) {
+    errorMessage = map3(fullIssue, { data, defaultError: errorMessage }).message;
   }
   return {
     ...issueData,
@@ -10936,7 +11459,7 @@ var ZodUnion = class extends ZodType {
       })).then(handleResults);
     } else {
       let dirty = void 0;
-      const issues = [];
+      const issues2 = [];
       for (const option of options) {
         const childCtx = {
           ...ctx,
@@ -10957,14 +11480,14 @@ var ZodUnion = class extends ZodType {
           dirty = { result, ctx: childCtx };
         }
         if (childCtx.common.issues.length) {
-          issues.push(childCtx.common.issues);
+          issues2.push(childCtx.common.issues);
         }
       }
       if (dirty) {
         ctx.common.issues.push(...dirty.ctx.common.issues);
         return dirty.result;
       }
-      const unionErrors = issues.map((issues2) => new ZodError(issues2));
+      const unionErrors = issues2.map((issues3) => new ZodError(issues3));
       addIssueToContext(ctx, {
         code: ZodIssueCode.invalid_union,
         unionErrors
@@ -13083,8 +13606,8 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path, issues) {
-  return issues.map((iss) => {
+function prefixIssues(path, issues2) {
+  return issues2.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
     iss.path.unshift(path);
@@ -13106,10 +13629,10 @@ function sizeCaps(defChecks) {
   }
   return caps;
 }
-function attachSchema(issues, start, inst) {
+function attachSchema(issues2, start, inst) {
   var _a3;
-  for (let i = start; i < issues.length; i++) {
-    (_a3 = issues[i]).schema ?? (_a3.schema = inst);
+  for (let i = start; i < issues2.length; i++) {
+    (_a3 = issues2[i]).schema ?? (_a3.schema = inst);
   }
 }
 function finalizeIssue(iss, ctx, config2) {
@@ -13552,7 +14075,7 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
   const processError = (error63, path = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path, ...issue2.path]));
+        issue2.errors.map((issues2) => processError({ issues: issues2 }, [...path, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
         processError({ issues: issue2.issues }, [...path, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
@@ -13601,7 +14124,7 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path, ...issue2.path]));
+        issue2.errors.map((issues2) => processError({ issues: issues2 }, [...path, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
         processError({ issues: issue2.issues }, [...path, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
@@ -13664,8 +14187,8 @@ function toDotPath(_path) {
 }
 function prettifyError(error62) {
   const lines = [];
-  const issues = [...error62.issues].sort((a, b) => (a.path ?? []).length - (b.path ?? []).length);
-  for (const issue2 of issues) {
+  const issues2 = [...error62.issues].sort((a, b) => (a.path ?? []).length - (b.path ?? []).length);
+  for (const issue2 of issues2) {
     lines.push(`\u2716 ${issue2.message}`);
     if (issue2.path?.length)
       lines.push(`  \u2192 at ${toDotPath(issue2.path)}`);
@@ -13719,21 +14242,21 @@ var _safeParse = (_Err) => (schema, value, _ctx) => {
   return result.issues.length ? failure(_Err, result.issues, ctx) : { success: true, data: result.value };
 };
 var safeParse = /* @__PURE__ */ _safeParse($ZodRealError);
-function failure(Err, issues, ctx) {
+function failure(Err, issues2, ctx) {
   let error62;
   return {
     success: false,
     get error() {
       if (!error62) {
-        error62 = new Err(issues.map((iss) => finalizeIssue(iss, ctx, config())));
-        issues = void 0;
+        error62 = new Err(issues2.map((iss) => finalizeIssue(iss, ctx, config())));
+        issues2 = void 0;
         ctx = void 0;
       }
       return error62;
     },
     set error(e) {
       error62 = e;
-      issues = void 0;
+      issues2 = void 0;
       ctx = void 0;
     }
   };
@@ -15783,33 +16306,33 @@ var $ZodXor = /* @__PURE__ */ $constructor("$ZodXor", (inst, def) => {
 });
 function getDiscriminatedOption(union2, value) {
   const internals = union2._zod;
-  let map2 = internals.bag.optionsMap;
-  if (!map2) {
-    map2 = discriminatorMap(internals.def);
-    internals.bag.optionsMap = map2;
+  let map3 = internals.bag.optionsMap;
+  if (!map3) {
+    map3 = discriminatorMap(internals.def);
+    internals.bag.optionsMap = map3;
   }
-  const option = map2.get(value);
+  const option = map3.get(value);
   if (option === null)
     throw new Error(`Ambiguous discriminator value "${String(value)}"`);
   return option;
 }
 function discriminatorMap(def) {
-  const map2 = /* @__PURE__ */ new Map();
+  const map3 = /* @__PURE__ */ new Map();
   for (const option of def.options) {
     const values = option._zod.propValues?.[def.discriminator];
     if (!values || values.size === 0)
       throw new Error(`Invalid discriminated union option at index "${def.options.indexOf(option)}"`);
     for (const value of values) {
-      if (map2.has(value)) {
+      if (map3.has(value)) {
         if (value !== void 0)
           throw new Error(`Duplicate discriminator value "${String(value)}"`);
-        map2.set(value, null);
+        map3.set(value, null);
       } else {
-        map2.set(value, option);
+        map3.set(value, option);
       }
     }
   }
-  return map2;
+  return map3;
 }
 var $ZodDiscriminatedUnion = /* @__PURE__ */ $constructor("$ZodDiscriminatedUnion", (inst, def) => {
   def.inclusive = false;
@@ -16983,8 +17506,8 @@ var NO_ISSUES = [];
 function isRef(value) {
   return value !== null && typeof value === "object";
 }
-function cloneIssues(issues) {
-  return issues.map((iss) => iss.path ? { ...iss, path: iss.path.slice() } : { ...iss });
+function cloneIssues(issues2) {
+  return issues2.map((iss) => iss.path ? { ...iss, path: iss.path.slice() } : { ...iss });
 }
 var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
@@ -29446,7 +29969,7 @@ __export(external_exports, {
   lt: () => _lt,
   lte: () => _lte,
   mac: () => mac2,
-  map: () => map,
+  map: () => map2,
   maxLength: () => _maxLength,
   maxSize: () => _maxSize,
   memoizer: () => memoizer,
@@ -29670,7 +30193,7 @@ __export(schemas_exports2, {
   looseObject: () => looseObject,
   looseRecord: () => looseRecord,
   mac: () => mac2,
-  map: () => map,
+  map: () => map2,
   meta: () => meta2,
   nan: () => nan,
   nanoid: () => nanoid2,
@@ -29769,8 +30292,8 @@ function _lazyMethod(proto, key, make) {
     }
   });
 }
-var initializer2 = (inst, issues) => {
-  $ZodError.init(inst, issues);
+var initializer2 = (inst, issues2) => {
+  $ZodError.init(inst, issues2);
   inst.name = "ZodError";
   const proto = Object.getPrototypeOf(inst);
   if (_installedErrorProtos.has(proto))
@@ -29782,8 +30305,8 @@ var initializer2 = (inst, issues) => {
     self.issues.push(issue2);
     self.message = JSON.stringify(self.issues, jsonStringifyReplacer, 2);
   });
-  _lazyMethod(proto, "addIssues", (self) => (issues2) => {
-    self.issues.push(...issues2);
+  _lazyMethod(proto, "addIssues", (self) => (issues3) => {
+    self.issues.push(...issues3);
     self.message = JSON.stringify(self.issues, jsonStringifyReplacer, 2);
   });
   Object.defineProperty(proto, "isEmpty", {
@@ -30837,7 +31360,7 @@ var ZodMap2 = /* @__PURE__ */ $constructor("ZodMap", (inst, def) => {
   inst.max = (...args2) => inst.check(_maxSize(...args2));
   inst.size = (...args2) => inst.check(_size(...args2));
 });
-function map(keyType, valueType, params) {
+function map2(keyType, valueType, params) {
   return new ZodMap2({
     type: "map",
     keyType,
@@ -31292,9 +31815,9 @@ var ZodIssueCode2 = {
   invalid_value: "invalid_value",
   custom: "custom"
 };
-function setErrorMap(map2) {
+function setErrorMap(map3) {
   config({
-    customError: map2
+    customError: map3
   });
 }
 function getErrorMap2() {
@@ -37715,8 +38238,8 @@ async function startMcp() {
       try {
         const t = await resolveTarget(gh, { repo, dir });
         const { analysis } = await scan(t);
-        const issues = t.remote ? await gh.issues(t.remote.owner, t.remote.repo).catch(() => []) : [];
-        return text(buildReport(t.info, analysis, issues));
+        const issues2 = t.remote ? await gh.issues(t.remote.owner, t.remote.repo).catch(() => []) : [];
+        return text(buildReport(t.info, analysis, issues2));
       } catch (e) {
         return fail(e);
       }
@@ -37761,8 +38284,8 @@ ${JSON.stringify(mods, null, 2)}`);
       try {
         const t = await resolveTarget(gh, { repo, dir });
         if (!t.remote) return fail(new Error('No GitHub remote found. Pass repo "owner/repo".'));
-        const issues = await gh.issues(t.remote.owner, t.remote.repo);
-        const ranked = rankIssues(issues).slice(0, limit ?? 15).map(({ issue: issue2, haunt }) => ({
+        const issues2 = await gh.issues(t.remote.owner, t.remote.repo);
+        const ranked = rankIssues(issues2).slice(0, limit ?? 15).map(({ issue: issue2, haunt }) => ({
           number: issue2.number,
           title: issue2.title,
           url: issue2.url,
@@ -37776,7 +38299,7 @@ ${JSON.stringify(mods, null, 2)}`);
           reactions: issue2.reactions,
           assigned: issue2.assignees > 0
         }));
-        return text(JSON.stringify({ repo: `${t.remote.owner}/${t.remote.repo}`, open: issues.length, issues: ranked }, null, 2));
+        return text(JSON.stringify({ repo: `${t.remote.owner}/${t.remote.repo}`, open: issues2.length, issues: ranked }, null, 2));
       } catch (e) {
         return fail(e);
       }
@@ -37861,237 +38384,158 @@ ${spec.prompt}`
   console.error(`forkhell MCP server ${VERSION} ready on stdio`);
 }
 
-// cli/ui.ts
-import { emitKeypressEvents } from "node:readline";
-import { createInterface } from "node:readline/promises";
-var env = process.env;
-var outTTY = !!process.stdout.isTTY;
-var errTTY = !!process.stderr.isTTY;
-var colorOn = !env.NO_COLOR && env.TERM !== "dumb" && (outTTY || errTTY || !!env.FORCE_COLOR);
-var truecolor = /truecolor|24bit/i.test(env.COLORTERM ?? "") || /iTerm|WezTerm|vscode|ghostty|Hyper/i.test(env.TERM_PROGRAM ?? "");
-var animOn = errTTY && !env.CI && !env.FORKHELL_NO_ANIM && !process.argv.includes("--quiet");
-var P = {
-  wound: [255, 30, 45],
-  fresh: [196, 22, 28],
-  blood: [138, 0, 0],
-  rust: [90, 10, 10],
-  ember: [255, 122, 26],
-  bone: [216, 203, 180],
-  parchment: [185, 165, 138],
-  dust: [122, 106, 88],
-  bile: [122, 138, 42]
-};
-function to256([r, g, b]) {
-  const q = (v) => Math.round(v / 255 * 5);
-  return 16 + 36 * q(r) + 6 * q(g) + q(b);
+// cli/shell.ts
+import { createInterface } from "node:readline";
+var WORDS = ["use", "explain", "issues", "fix", "map", "sound", "help", "clear", "exit", "quit"];
+function words(line) {
+  return [...line.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 }
-function fg(rgb, s) {
-  if (!colorOn) return s;
-  return truecolor ? `\x1B[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${s}\x1B[39m` : `\x1B[38;5;${to256(rgb)}m${s}\x1B[39m`;
-}
-var bold = (s) => colorOn ? `\x1B[1m${s}\x1B[22m` : s;
-var dim = (s) => colorOn ? `\x1B[2m${s}\x1B[22m` : s;
-var italic = (s) => colorOn ? `\x1B[3m${s}\x1B[23m` : s;
-var red = (s) => fg(P.wound, s);
-var blood = (s) => fg(P.fresh, s);
-var ember = (s) => fg(P.ember, s);
-var bone = (s) => fg(P.bone, s);
-var dust = (s) => fg(P.dust, s);
-var parch = (s) => fg(P.parchment, s);
-var bile = (s) => fg(P.bile, s);
-var ANSI = /\x1b\[[0-9;]*m/g;
-var visible = (s) => s.replace(ANSI, "").length;
-var mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
-var LOGO = [
-  "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2557     \u2588\u2588\u2557     ",
-  "\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255D\u2588\u2588\u2554\u2550\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2551 \u2588\u2588\u2554\u255D\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255D\u2588\u2588\u2551     \u2588\u2588\u2551     ",
-  "\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255D\u2588\u2588\u2588\u2588\u2588\u2554\u255D \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551     \u2588\u2588\u2551     ",
-  "\u2588\u2588\u2554\u2550\u2550\u255D  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2588\u2588\u2557 \u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u255D  \u2588\u2588\u2551     \u2588\u2588\u2551     ",
-  "\u2588\u2588\u2551     \u255A\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255D\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551  \u2588\u2588\u2557\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557",
-  "\u255A\u2550\u255D      \u255A\u2550\u2550\u2550\u2550\u2550\u255D \u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D"
-];
-var DRIPS = { 1: 2, 4: 1, 9: 3, 14: 1, 19: 2, 25: 1, 28: 3, 34: 2, 40: 1, 44: 3, 49: 2, 55: 1, 58: 2, 63: 3 };
-function dripLines() {
-  const out = [];
-  for (let row = 0; row < 3; row++) {
-    let line = "";
-    for (let c = 0; c < LOGO[0].length; c++) {
-      const len = DRIPS[c] ?? 0;
-      line += len > row ? len === row + 1 ? "\u25BE" : "\u2503" : " ";
-    }
-    out.push(line);
+function flagsOf(argv) {
+  const pos = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith("--")) {
+      const [k, v] = a.slice(2).split("=");
+      if (v !== void 0) flags[k] = v;
+      else if (argv[i + 1] && !argv[i + 1].startsWith("--")) flags[k] = argv[++i];
+      else flags[k] = true;
+    } else pos.push(a);
   }
-  return out;
+  return { pos, flags };
 }
-function logoLines() {
-  const cols = process.stderr.columns || 80;
-  if (cols < LOGO[0].length + 4) return [`  ${bold(red("\u2620  F O R K H E L L  \u2620"))}`];
-  const rows = LOGO.map((l, i) => "  " + fg(mix(P.wound, P.blood, i / (LOGO.length - 1)), l));
-  const drips = dripLines().map((l, i) => "  " + fg(mix(P.fresh, P.rust, i / 2), l));
-  return [...rows, ...drips];
-}
-var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function showLogo() {
-  const lines = logoLines();
-  if (!animOn) {
-    process.stderr.write("\n" + lines.join("\n") + "\n");
-    return;
+async function startShell(gh, version2) {
+  const session = { shell: true };
+  const here = repoFromGit(".");
+  if (here) {
+    const r = parseRepo(here);
+    session.repo = `${r.owner}/${r.repo}`;
   }
-  process.stderr.write("\n\x1B[?25l");
-  for (const l of lines) {
-    process.stderr.write(l + "\n");
-    await sleep(45);
-  }
-  const up = `\x1B[${lines.length}A`;
-  await sleep(120);
-  process.stderr.write(up + lines.map((l) => dim(l.replace(ANSI, ""))).join("\n") + "\n");
-  await sleep(70);
-  process.stderr.write(up + lines.join("\n") + "\n\x1B[?25h");
-}
-var OMENS = [
-  "The crypt remembers every commit you forgot.",
-  "Something in the backlog has been waiting for you.",
-  "Every unanswered issue is a door left open in the dark.",
-  "The oldest bugs are the hungriest.",
-  "Read the bones before you raise the dead.",
-  "It compiles. That is what they all said.",
-  "Somewhere, a TODO is whispering your name.",
-  "No test has ever been written down here."
-];
-function omen() {
-  return OMENS[Math.floor(Math.random() * OMENS.length)];
-}
-function banner(what) {
+  await showLogo((name) => play(name, name === "thunder" ? 0.5 : 0.35));
   process.stderr.write(`
-  ${red("\u2620")} ${bold(blood("FORKHELL"))} ${dust("\xB7")} ${bone(what)}
+  ${italic(dust(omen()))}
 `);
-}
-var FRAMES = ["\u25DC", "\u25E0", "\u25DD", "\u25DE", "\u25E1", "\u25DF"];
-function spinner(text2) {
-  let msg = text2;
-  let i = 0;
-  let timer;
-  const draw = () => process.stderr.write(`\r\x1B[2K  ${red(FRAMES[i++ % FRAMES.length])} ${parch(msg)}`);
-  if (errTTY) {
-    process.stderr.write("\x1B[?25l");
-    draw();
-    timer = setInterval(draw, 90);
-  }
-  const stop = (final) => {
-    if (timer) clearInterval(timer);
-    if (errTTY) process.stderr.write(`\r\x1B[2K${final ? `  ${final}
-` : ""}\x1B[?25h`);
-    else if (final) process.stderr.write(`  ${final.replace(ANSI, "")}
+  process.stderr.write(`  ${dust("Type")} ${red("help")} ${dust("for the rituals,")} ${red("exit")} ${dust("or Ctrl+C twice to leave.")}${session.repo ? ` ${dust("Haunting")} ${bone(session.repo)}${dust(".")}` : ` ${dust("Start with")} ${red("use owner/repo")}${dust(".")}`}
+
 `);
-  };
-  return {
-    update: (t) => {
-      msg = t;
-    },
-    succeed: (t) => stop(`${bile("\u271D")} ${bone(t)}`),
-    fail: (t) => stop(`${red("\u2620")} ${red(t)}`),
-    stop: () => stop()
-  };
-}
-function hauntBar(score, width = 10) {
-  const filled = Math.round(score / 100 * width);
-  let s = "";
-  for (let i = 0; i < width; i++) {
-    const t = i / (width - 1);
-    const c = t < 0.5 ? mix(P.parchment, P.ember, t * 2) : mix(P.ember, P.wound, (t - 0.5) * 2);
-    s += i < filled ? fg(c, "\u2588") : fg(P.rust, "\u2591");
-  }
-  return s;
-}
-function levelTag(level) {
-  if (level === "haunted") return bold(red("HAUNTED "));
-  if (level === "restless") return ember("RESTLESS");
-  return dust("AT REST ");
-}
-function box(title, lines) {
-  const width = Math.min(Math.max(visible(title) + 4, ...lines.map(visible)) + 2, (process.stdout.columns || 100) - 4);
-  const pad = (s) => s + " ".repeat(Math.max(0, width - visible(s)));
-  const edge = (s) => blood(s);
-  return [
-    `  ${edge("\u256D\u2500")} ${bold(red(title))} ${edge("\u2500".repeat(Math.max(0, width - visible(title) - 2)) + "\u256E")}`,
-    ...lines.map((l) => `  ${edge("\u2502")} ${pad(l)}${edge("\u2502")}`),
-    `  ${edge("\u2570" + "\u2500".repeat(width + 1) + "\u256F")}`
-  ].join("\n");
-}
-function colorMarkdown(md) {
-  if (!colorOn || !outTTY) return md;
-  let inCode = false;
-  return md.split("\n").map((l) => {
-    if (l.startsWith("```")) {
-      inCode = !inCode;
-      return dust(l);
+  const rl = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    historySize: 200,
+    completer: (line) => {
+      const hits = WORDS.filter((w) => w.startsWith(line.trim()));
+      return [hits.length ? hits : WORDS, line];
     }
-    if (inCode) return parch(l);
-    if (/^# /.test(l)) return bold(red(l));
-    if (/^#{2,} /.test(l)) return bold(blood(l));
-    if (/^\|[-| ]+\|$/.test(l)) return fg(P.rust, l);
-    if (l.startsWith("|")) return l.split("|").map((c, i, a) => i === 0 || i === a.length - 1 ? c : bone(c)).join(fg(P.rust, "|"));
-    if (/^> /.test(l)) return italic(parch(l));
-    return l.replace(/`([^`]+)`/g, (_, c) => ember(c)).replace(/\*\*([^*]+)\*\*/g, (_, c) => bold(bone(c))).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => `${bone(t)} ${dust(`(${u})`)}`);
-  }).join("\n");
-}
-function menu(title, items) {
-  return new Promise((resolveChoice) => {
-    const stdin = process.stdin;
-    if (!stdin.isTTY) return resolveChoice(null);
-    let sel = 0;
-    const render = (first) => {
-      if (!first) process.stderr.write(`\x1B[${items.length + 2}A`);
-      process.stderr.write(`\r\x1B[2K  ${bold(bone(title))}  ${dust("\u2191\u2193 to move \xB7 enter to choose \xB7 q to flee")}
-\x1B[2K
-`);
-      items.forEach((it, i) => {
-        const on = i === sel;
-        const pointer = on ? red("\u{1F56F} ") : "   ";
-        const label2 = on ? bold(red(it.label.padEnd(10))) : blood(it.label.padEnd(10));
-        process.stderr.write(`\x1B[2K  ${pointer}${label2} ${on ? bone(it.hint) : dust(it.hint)}
-`);
-      });
-    };
-    emitKeypressEvents(stdin);
-    stdin.setRawMode(true);
-    stdin.resume();
-    process.stderr.write("\x1B[?25l");
-    render(true);
-    const done = (v) => {
-      stdin.off("keypress", onKey);
-      stdin.setRawMode(false);
-      stdin.pause();
-      process.stderr.write("\x1B[?25h\n");
-      resolveChoice(v);
-    };
-    const onKey = (_, key) => {
-      if (key.ctrl && key.name === "c") return done(null);
-      if (key.name === "up" || key.name === "k") sel = (sel - 1 + items.length) % items.length;
-      else if (key.name === "down" || key.name === "j") sel = (sel + 1) % items.length;
-      else if (key.name === "return") return done(items[sel].key);
-      else if (key.name === "escape" || key.name === "q") return done(null);
-      render(false);
-    };
-    stdin.on("keypress", onKey);
   });
-}
-async function ask(question, def = "") {
-  const rl = createInterface({ input: process.stdin, output: process.stderr });
-  const answer = await rl.question(`  ${red("\u203A")} ${bone(question)}${def ? dust(` (${def})`) : ""} `);
-  rl.close();
-  return answer.trim() || def;
+  const prompt = () => {
+    const where = session.repo ? blood(session.repo) : dust("no repo");
+    rl.setPrompt(`  ${red("\u2620")} ${where} ${red("\u203A")} `);
+    rl.prompt();
+  };
+  let busy = false;
+  let lastInterrupt = 0;
+  const leave = () => {
+    process.stderr.write(`
+  ${dust("The crypt seals behind you.")} ${red("\u271D")}
+
+`);
+    play("toll", 0.4);
+    rl.close();
+    setTimeout(() => process.exit(0), 150);
+  };
+  rl.on("SIGINT", () => {
+    const now = Date.now();
+    if (now - lastInterrupt < 2e3) return leave();
+    lastInterrupt = now;
+    if (busy) {
+      process.stderr.write(`
+  ${ember("A ritual is under way.")} ${dust("Press Ctrl+C again to flee anyway.")}
+`);
+      return;
+    }
+    process.stderr.write(`
+  ${dust("Press Ctrl+C again to leave the crypt.")}
+`);
+    rl.write(null, { ctrl: true, name: "u" });
+    prompt();
+  });
+  rl.on("close", () => {
+    if (!busy) process.exit(0);
+  });
+  rl.on("line", async (line) => {
+    const [verb, ...rest] = words(line.trim());
+    if (!verb) return prompt();
+    const { pos, flags } = flagsOf(rest);
+    busy = true;
+    rl.pause();
+    try {
+      switch (verb.toLowerCase().replace(/^forkhell$/, "")) {
+        case "":
+          rl.emit("line", rest.join(" "));
+          return;
+        case "use": {
+          if (!pos[0]) throw new RitualError("use owner/repo");
+          const r = parseRepo(pos[0]);
+          const info = await gh.repo(r.owner, r.repo);
+          session.repo = `${info.owner}/${info.name}`;
+          play("drip", 0.35);
+          process.stderr.write(`  ${bile("\u271D")} ${bone("Now haunting")} ${bold(blood(session.repo))} ${dust(`\xB7 \u2605 ${info.stars} \xB7 ${info.openIssues} open issues and PRs`)}
+`);
+          break;
+        }
+        case "explain":
+        case "scan":
+          await explain(gh, session, pos[0], flags);
+          break;
+        case "map":
+          await map(gh, session, pos[0]);
+          break;
+        case "issues":
+        case "ls":
+          await issues(gh, session, flags);
+          break;
+        case "fix":
+        case "bind":
+          await fix(gh, session, pos[0], flags);
+          break;
+        case "sound":
+          setSound(pos[0] ? pos[0] !== "off" : !soundOn());
+          process.stderr.write(`  ${bone(soundOn() ? "Sound on. Listen\u2026" : "Sound off. The silence is worse.")}
+`);
+          if (soundOn()) play("thunder", 0.45);
+          break;
+        case "clear":
+        case "cls":
+          process.stdout.write("\x1B[2J\x1B[H");
+          break;
+        case "help":
+        case "?":
+          help(session, version2);
+          break;
+        case "exit":
+        case "quit":
+        case "q":
+        case "flee":
+          busy = false;
+          return leave();
+        default:
+          throw new RitualError(`Unknown ritual "${verb}". Type help.`);
+      }
+    } catch (e) {
+      play("growl", 0.4);
+      process.stderr.write(`  ${red("\u2620")} ${bone(e instanceof Error ? e.message : String(e))}
+`);
+    } finally {
+      busy = false;
+    }
+    rl.resume();
+    prompt();
+  });
+  prompt();
 }
 
 // cli/forkhell.ts
-var VERSION2 = "0.2.0";
-function die(msg) {
-  process.stderr.write(`
-  ${red("\u2620")} ${bold(red("The ritual failed:"))} ${bone(msg)}
-
-`);
-  process.exit(1);
-}
+var VERSION2 = "0.3.0";
 function args(argv) {
   const pos = [];
   const flags = {};
@@ -38107,181 +38551,42 @@ function args(argv) {
   }
   return { pos, flags };
 }
-var RITUALS = [
-  ["explain", "[dir | owner/repo] [--out FILE]", "Read the bones: how a repo works, where to start"],
-  ["issues", "[--repo owner/repo] [--limit N]", "Count the demons, most haunted first"],
-  ["fix <n>", "[--repo owner/repo] [--dir .]", "Bind an issue into a Kiro spec"],
-  ["map", "[dir | owner/repo]", "Draw the crypt's module map (Mermaid)"],
-  ["mcp", "", "Open a door for AI agents (MCP on stdio)"]
-];
-function help() {
-  const w = (s) => process.stderr.write(s + "\n");
-  w(`  ${italic(dust(omen()))}  ${dust(`v${VERSION2}`)}
-`);
-  w(`  ${bold(bone("RITUALS"))}`);
-  for (const [cmd, a, d] of RITUALS) w(`    ${bold(red(cmd.padEnd(8)))} ${ember(a.padEnd(34))} ${parch(d)}`);
-  w(`
-  ${bold(bone("EXAMPLES"))}`);
-  for (const ex of ["forkhell explain expressjs/express", "forkhell issues --repo pallets/flask", "forkhell fix 7532 --repo expressjs/express", "forkhell explain . --out FORKHELL.md"]) {
-    w(`    ${dust("$")} ${bone(ex)}`);
-  }
-  w(`
-  ${bold(bone("SPELLS"))}`);
-  w(`    ${ember("GITHUB_TOKEN")}${dust(" \xB7 ")}${ember("GH_TOKEN")}${dust(" \xB7 ")}${ember("gh auth login")}   ${parch("more GitHub calls (optional, 60/hour without)")}`);
-  w(`    ${ember("NO_COLOR=1")}                                ${parch("plain text")}`);
-  w(`    ${ember("FORKHELL_NO_ANIM=1")}${dust(" \xB7 ")}${ember("--quiet")}              ${parch("no animation")}
-`);
-  w(`  ${dust("Read-only on GitHub. The only files it writes are the specs you ask for.")}
-`);
-}
-async function cmdExplain(gh, target, flags) {
-  banner(`reading the bones of ${target ?? "this folder"}`);
-  const spin = spinner("Opening the crypt\u2026");
-  try {
-    const t = await resolveTarget(gh, { repo: target });
-    const { analysis } = await scan(t, (d, n) => spin.update(`Reading the bones\u2026 ${d}/${n} files`));
-    spin.update("Counting the demons\u2026");
-    const issues = t.remote ? await gh.issues(t.remote.owner, t.remote.repo).catch(() => []) : [];
-    const md = buildReport(t.info, analysis, issues);
-    spin.succeed(`${analysis.scannedFiles} files read \xB7 ${analysis.modules.length} modules \xB7 ${issues.length} open issues`);
-    if (flags.out) {
-      writeFileSync2(String(flags.out), md);
-      process.stderr.write(`  ${bile("\u271D")} ${bone("Breakdown written to")} ${ember(String(flags.out))}
-
-`);
-    } else process.stdout.write("\n" + colorMarkdown(md) + "\n");
-  } catch (e) {
-    spin.fail("The crypt would not open");
-    throw e;
-  }
-}
-async function cmdMap(gh, target) {
-  banner(`mapping ${target ?? "this folder"}`);
-  const spin = spinner("Tracing the passages\u2026");
-  const t = await resolveTarget(gh, { repo: target });
-  const { analysis } = await scan(t, (d, n) => spin.update(`Tracing the passages\u2026 ${d}/${n} files`));
-  spin.succeed(`${analysis.modules.length} modules \xB7 ${analysis.edges.length} passages between them`);
-  process.stdout.write(moduleMermaid(analysis) + "\n");
-}
-async function cmdIssues(gh, flags) {
-  const url2 = flags.repo ? String(flags.repo) : repoFromGit(".");
-  if (!url2) die("This folder has no GitHub remote. Pass --repo owner/repo.");
-  const r = parseRepo(url2);
-  banner(`counting the demons of ${r.owner}/${r.repo}`);
-  const spin = spinner("Listening at the graves\u2026");
-  const issues = await gh.issues(r.owner, r.repo);
-  const ranked = rankIssues(issues).slice(0, Number(flags.limit ?? 20));
-  spin.succeed(`${issues.length} open issues`);
-  const cols = process.stdout.columns || 100;
-  const titleW = Math.max(20, Math.min(70, cols - 40));
-  console.log("");
-  for (const { issue: issue2, haunt } of ranked) {
-    const score = haunt.level === "haunted" ? bold(red(String(haunt.total).padStart(3))) : haunt.level === "restless" ? ember(String(haunt.total).padStart(3)) : dust(String(haunt.total).padStart(3));
-    const title = issue2.title.length > titleW ? issue2.title.slice(0, titleW - 1) + "\u2026" : issue2.title.padEnd(titleW);
-    console.log(`  ${score} ${hauntBar(haunt.total)} ${levelTag(haunt.level)} ${blood(("#" + issue2.number).padEnd(7))} ${bone(title)} ${dust(issue2.labels.slice(0, 3).join(", "))}`);
-  }
-  if (!ranked.length) console.log(`  ${bile("\u271D")} ${bone("No open issues. This repo is at peace.")}`);
-  console.log(`
-  ${dust("Bind one into a Kiro spec:")} ${bone(`forkhell fix <number> --repo ${r.owner}/${r.repo}`)}
-`);
-}
-async function cmdFix(gh, nArg, flags) {
-  const n = Number(nArg);
-  if (!Number.isInteger(n) || n <= 0) die("Name the issue: forkhell fix <number> [--repo owner/repo] [--dir .]");
-  const dir = String(flags.dir ?? ".");
-  const repo = flags.repo ? String(flags.repo) : repoFromGit(dir);
-  if (!repo) die("This folder has no GitHub remote. Pass --repo owner/repo.");
-  const r = parseRepo(repo);
-  banner(`summoning #${n} from ${r.owner}/${r.repo}`);
-  const spin = spinner("Opening the crypt\u2026");
-  try {
-    const t = await resolveTarget(gh, { repo, dir });
-    spin.update(t.dir ? "Reading your clone\u2026" : "Reading the repo from GitHub\u2026");
-    scan(t, (d, m) => spin.update(`Reading the bones\u2026 ${d}/${m} files`));
-    const { ctx, spec } = await issueSpec(gh, t, n);
-    spin.update("Binding the spec\u2026");
-    writeSpec(dir, spec);
-    spin.succeed(`#${n} bound into a Kiro spec`);
-    const h = ctx.haunt;
-    const lines = [
-      `${bone(ctx.issue.title.slice(0, 70))}`,
-      `${hauntBar(h.total)} ${bold(String(h.total))}${dust("/100")} ${levelTag(h.level)} ${dust(`age ${h.age} \xB7 silence ${h.silence} \xB7 pain ${h.pain}`)}`,
-      "",
-      ...["requirements.md", "design.md", "tasks.md", "prompt.md"].map((f) => `${bile("\u271D")} ${parch(join2(spec.dir, f))}`)
-    ];
-    if (ctx.files.length) {
-      lines.push("", bold(bone("Where the demon hides")));
-      for (const f of ctx.files.slice(0, 5)) lines.push(`${ember(String(f.score).padStart(3))} ${bone(f.path)} ${dust(f.reasons[0] ?? "")}`);
-    }
-    if (ctx.relatedPRs.length) {
-      lines.push("", bold(bone("Those who tried before")));
-      for (const p of ctx.relatedPRs.slice(0, 3)) lines.push(`${blood("#" + p.pr.number)} ${parch(p.pr.title.slice(0, 60))} ${dust(`(${p.pr.state})`)}`);
-    }
-    console.log("\n" + box(`\u2620 #${n}`, lines));
-    console.log(`
-  ${dust("Next:")} ${bone("open this folder in Kiro, pick the spec, confirm the REFINE lines, run the tasks.")}
-`);
-  } catch (e) {
-    spin.fail("The summoning failed");
-    throw e;
-  }
-}
-async function welcome(gh) {
-  await showLogo();
-  process.stderr.write(`
-  ${italic(dust(omen()))}
-
-`);
-  const here = repoFromGit(".");
-  const hereRepo = here ? parseRepo(here) : void 0;
-  const choice = await menu("Choose your ritual", [
-    { key: "explain", label: "explain", hint: "how a repo works, where to start" },
-    { key: "issues", label: "issues", hint: "the most haunted issues first" },
-    { key: "fix", label: "fix", hint: "bind an issue into a Kiro spec" },
-    { key: "map", label: "map", hint: "module map as Mermaid" },
-    { key: "help", label: "help", hint: "every command and flag" }
-  ]);
-  if (!choice) {
-    process.stderr.write(`  ${dust("You fled. Wise.")}
-
-`);
-    return;
-  }
-  const def = hereRepo ? `${hereRepo.owner}/${hereRepo.repo}` : "";
-  if (choice === "help") return help();
-  if (choice === "explain" || choice === "map") {
-    const target = await ask("Which repo? owner/repo, or . for this folder", def || ".");
-    return choice === "explain" ? cmdExplain(gh, target, {}) : cmdMap(gh, target);
-  }
-  const repo = await ask("Which repo? owner/repo", def);
-  if (!repo) die("A ritual needs a repo.");
-  if (choice === "issues") return cmdIssues(gh, { repo });
-  const num = await ask("Which issue number?");
-  return cmdFix(gh, num, { repo });
-}
 async function main() {
-  const [cmd, ...rest] = process.argv.slice(2);
+  const [command, ...rest] = process.argv.slice(2);
   const { pos, flags } = args(rest);
-  if (cmd === "mcp") return startMcp();
-  if (cmd === "--version" || cmd === "-v") return console.log(VERSION2);
+  if (command === "mcp") return startMcp();
+  if (command === "--version" || command === "-v") return console.log(VERSION2);
   const gh = new GitHub({ token: token() });
-  if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h" || flags.help) {
-    if (!cmd && process.stdin.isTTY && process.stderr.isTTY) return welcome(gh);
+  const session = {};
+  const interactive = !!process.stdin.isTTY && !!process.stderr.isTTY;
+  if (!command || command === "shell") {
+    if (interactive) return startShell(gh, VERSION2);
     process.stderr.write(logoLines().join("\n") + "\n\n");
-    return help();
+    return help(session, VERSION2);
   }
-  switch (cmd) {
+  if (command === "help" || command === "--help" || command === "-h" || flags.help) {
+    process.stderr.write(logoLines().join("\n") + "\n\n");
+    return help(session, VERSION2);
+  }
+  switch (command) {
     case "explain":
     case "scan":
-      return cmdExplain(gh, pos[0], flags);
+      return explain(gh, session, pos[0], flags);
     case "map":
-      return cmdMap(gh, pos[0]);
+      return map(gh, session, pos[0]);
     case "issues":
-      return cmdIssues(gh, flags);
+      return issues(gh, session, flags);
     case "fix":
-      return cmdFix(gh, pos[0], flags);
+      return fix(gh, session, pos[0], flags);
     default:
-      die(`Unknown ritual "${cmd}". Run forkhell help.`);
+      throw new RitualError(`Unknown ritual "${command}". Run forkhell help.`);
   }
 }
-main().catch((e) => die(e instanceof Error ? e.message : String(e)));
+main().catch((e) => {
+  play("growl", 0.4);
+  process.stderr.write(`
+  ${red("\u2620")} ${bold(red("The ritual failed:"))} ${bone(e instanceof Error ? e.message : String(e))}
+
+`);
+  setTimeout(() => process.exit(1), 100);
+});

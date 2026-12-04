@@ -4,9 +4,6 @@
  * FORKHELL_NO_ANIM or --quiet turns the animation off. Decoration goes to stderr so stdout stays clean.
  */
 
-import { emitKeypressEvents } from 'node:readline'
-import { createInterface } from 'node:readline/promises'
-
 const env = process.env
 const outTTY = !!process.stdout.isTTY
 const errTTY = !!process.stderr.isTTY
@@ -68,12 +65,13 @@ const LOGO = [
 // blood running off the letters: column → drip length
 const DRIPS: Record<number, number> = { 1: 2, 4: 1, 9: 3, 14: 1, 19: 2, 25: 1, 28: 3, 34: 2, 40: 1, 44: 3, 49: 2, 55: 1, 58: 2, 63: 3 }
 
-function dripLines(): string[] {
+/** Drip rows below the logo. `grow` 0..1 is how far the blood has run (used by the animation). */
+function dripLines(grow = 1): string[] {
   const out: string[] = []
   for (let row = 0; row < 3; row++) {
     let line = ''
     for (let c = 0; c < LOGO[0].length; c++) {
-      const len = DRIPS[c] ?? 0
+      const len = Math.round((DRIPS[c] ?? 0) * grow)
       line += len > row ? (len === row + 1 ? '▾' : '┃') : ' '
     }
     out.push(line)
@@ -81,35 +79,65 @@ function dripLines(): string[] {
   return out
 }
 
+type LogoMode = 'blood' | 'flash' | 'dim'
+
+function paintLogo(mode: LogoMode, grow = 1): string[] {
+  const rows = LOGO.map((l, i) => {
+    if (mode === 'flash') return '  ' + bold(fg(mix([255, 250, 255], P.bone, i / (LOGO.length - 1)), l))
+    const c = fg(mix(P.wound, P.blood, i / (LOGO.length - 1)), l)
+    return '  ' + (mode === 'dim' ? dim(c) : c)
+  })
+  const drips = dripLines(grow).map((l, i) => '  ' + fg(mix(P.fresh, P.rust, i / 2), l))
+  return [...rows, ...drips]
+}
+
+const narrow = () => (process.stderr.columns || 80) < LOGO[0].length + 4
+const SMALL = () => [`  ${bold(red('☠  F O R K H E L L  ☠'))}`]
+
 /** Logo lines, coloured top-to-bottom from wound red into dried blood. Falls back to one line when narrow. */
 export function logoLines(): string[] {
-  const cols = process.stderr.columns || 80
-  if (cols < LOGO[0].length + 4) return [`  ${bold(red('☠  F O R K H E L L  ☠'))}`]
-  const rows = LOGO.map((l, i) => '  ' + fg(mix(P.wound, P.blood, i / (LOGO.length - 1)), l))
-  const drips = dripLines().map((l, i) => '  ' + fg(mix(P.fresh, P.rust, i / 2), l))
-  return [...rows, ...drips]
+  return narrow() ? SMALL() : paintLogo('blood')
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-/** Print the logo to stderr. On a live terminal it rises line by line and flickers once, under a second in all. */
-export async function showLogo() {
-  const lines = logoLines()
-  if (!animOn) {
-    process.stderr.write('\n' + lines.join('\n') + '\n')
+/**
+ * Print the logo to stderr. On a live terminal (about 1.6 s, then it stops):
+ * the letters rise, the blood runs down, lightning strikes twice with thunder, and the torchlight flickers.
+ * `onSound` is called at the moments a sound belongs.
+ */
+export async function showLogo(onSound?: (name: 'drip' | 'thunder') => void) {
+  if (!animOn || narrow()) {
+    process.stderr.write('\n' + logoLines().join('\n') + '\n')
     return
   }
-  process.stderr.write('\n\x1b[?25l') // hide cursor
-  for (const l of lines) {
+  const h = LOGO.length + 3
+  const redraw = (lines: string[]) => process.stderr.write(`\x1b[${h}A` + lines.map((l) => `\x1b[2K${l}`).join('\n') + '\n')
+  process.stderr.write('\n\x1b[?25l')
+  // 1. rise
+  const first = paintLogo('blood', 0)
+  for (const l of first) {
     process.stderr.write(l + '\n')
-    await sleep(45)
+    await sleep(40)
   }
-  // one flicker, like a dying torch
-  const up = `\x1b[${lines.length}A`
-  await sleep(120)
-  process.stderr.write(up + lines.map((l) => dim(l.replace(ANSI, ''))).join('\n') + '\n')
-  await sleep(70)
-  process.stderr.write(up + lines.join('\n') + '\n\x1b[?25h')
+  // 2. the blood runs
+  onSound?.('drip')
+  for (let f = 1; f <= 6; f++) {
+    redraw(paintLogo('blood', f / 6))
+    await sleep(80)
+  }
+  // 3. lightning, twice
+  onSound?.('thunder')
+  for (const [mode, ms] of [['flash', 70], ['blood', 60], ['flash', 45], ['blood', 140]] as Array<[LogoMode, number]>) {
+    redraw(paintLogo(mode))
+    await sleep(ms)
+  }
+  // 4. torch flicker, then settle
+  for (const [mode, ms] of [['dim', 70], ['blood', 90], ['dim', 50], ['blood', 0]] as Array<[LogoMode, number]>) {
+    redraw(paintLogo(mode))
+    if (ms) await sleep(ms)
+  }
+  process.stderr.write('\x1b[?25h')
 }
 
 const OMENS = [
@@ -216,60 +244,4 @@ export function colorMarkdown(md: string): string {
         .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => `${bone(t)} ${dust(`(${u})`)}`)
     })
     .join('\n')
-}
-
-// ─── interactive menu ─────────────────────────────────────────────────────────
-
-export interface MenuItem {
-  key: string
-  label: string
-  hint: string
-}
-
-/** Arrow-key menu on stderr. Returns the chosen key, or null on Esc / q / Ctrl-C. */
-export function menu(title: string, items: MenuItem[]): Promise<string | null> {
-  return new Promise((resolveChoice) => {
-    const stdin = process.stdin
-    if (!stdin.isTTY) return resolveChoice(null)
-    let sel = 0
-    const render = (first: boolean) => {
-      if (!first) process.stderr.write(`\x1b[${items.length + 2}A`)
-      process.stderr.write(`\r\x1b[2K  ${bold(bone(title))}  ${dust('↑↓ to move · enter to choose · q to flee')}\n\x1b[2K\n`)
-      items.forEach((it, i) => {
-        const on = i === sel
-        const pointer = on ? red('🕯 ') : '   '
-        const label = on ? bold(red(it.label.padEnd(10))) : blood(it.label.padEnd(10))
-        process.stderr.write(`\x1b[2K  ${pointer}${label} ${on ? bone(it.hint) : dust(it.hint)}\n`)
-      })
-    }
-    emitKeypressEvents(stdin)
-    stdin.setRawMode(true)
-    stdin.resume()
-    process.stderr.write('\x1b[?25l')
-    render(true)
-    const done = (v: string | null) => {
-      stdin.off('keypress', onKey)
-      stdin.setRawMode(false)
-      stdin.pause()
-      process.stderr.write('\x1b[?25h\n')
-      resolveChoice(v)
-    }
-    const onKey = (_: string, key: { name?: string; ctrl?: boolean }) => {
-      if (key.ctrl && key.name === 'c') return done(null)
-      if (key.name === 'up' || key.name === 'k') sel = (sel - 1 + items.length) % items.length
-      else if (key.name === 'down' || key.name === 'j') sel = (sel + 1) % items.length
-      else if (key.name === 'return') return done(items[sel].key)
-      else if (key.name === 'escape' || key.name === 'q') return done(null)
-      render(false)
-    }
-    stdin.on('keypress', onKey)
-  })
-}
-
-/** Ask one question on stderr. Empty answer returns the default. */
-export async function ask(question: string, def = ''): Promise<string> {
-  const rl = createInterface({ input: process.stdin, output: process.stderr })
-  const answer = await rl.question(`  ${red('›')} ${bone(question)}${def ? dust(` (${def})`) : ''} `)
-  rl.close()
-  return answer.trim() || def
 }

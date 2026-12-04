@@ -145,5 +145,6 @@ function toIssue(i: any): IssueData {
     comments: i.comments ?? 0,
     reactions: i.reactions?.total_count ?? 0,
     assignees: (i.assignees ?? []).length,
+    state: i.state === 'closed' ? 'closed' : 'open',
   }
 }

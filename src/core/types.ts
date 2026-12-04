@@ -39,6 +39,8 @@ export interface IssueData {
   comments: number
   reactions: number
   assignees: number
+  /** 'closed' only appears when a single issue is fetched by number. */
+  state?: 'open' | 'closed'
 }
 
 export interface PRData {

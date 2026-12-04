@@ -52,9 +52,32 @@ npx github:eketeUg/forkhell fix 7532 --repo expressjs/express             # writ
 npx github:eketeUg/forkhell map .                                         # module graph as Mermaid
 ```
 
-Run `forkhell` with no command for the welcome screen: a blood-red ASCII logo, an omen, and an arrow-key menu that asks for the repo and issue for you. Every command shows a spinner while it reads the repo. `issues` draws a haunt bar for each issue, and `fix` ends with a tombstone box listing the spec files, the likely code and earlier attempts.
+To get a `forkhell` command on your machine from a clone, run `npm link` once. Otherwise use `node bin/forkhell.mjs`.
 
-The decoration only appears on a live terminal and always goes to stderr. Piped output, `--out` files and `forkhell mcp` stay plain. Set `NO_COLOR=1` for no colour, and `FORKHELL_NO_ANIM=1` or `--quiet` for no animation.
+### The interactive crypt
+
+Run `forkhell` with no command and the crypt stays open until you type `exit` or press Ctrl+C twice. The logo rises, blood runs down it, and lightning strikes twice with thunder. The prompt remembers the repo you are haunting:
+
+```
+  ☠ no repo › use expressjs/express
+  ✝ Now haunting expressjs/express · ★ 69816 · 15 open issues and PRs
+  ☠ expressjs/express › issues
+  ☠ expressjs/express › fix 7532
+  ☠ expressjs/express › explain
+  ☠ expressjs/express › exit
+```
+
+Tab completes commands, ↑ recalls history, and `sound off` silences it. If you type a haunt score instead of an issue number (`fix 6` when #6 is a closed issue from 2009), it stops and suggests the right issue.
+
+### Sound
+
+The CLI ships no audio files. It synthesises each sound into a small WAV in your temp folder: thunder, a bell toll, a drip, a heartbeat, a growl and a scream. It plays them in the background with `afplay` on macOS, `paplay`/`aplay` on Linux, or PowerShell on Windows. The drip and thunder go with the logo, the toll with a finished breakdown, the heartbeat or growl with the issue list, the scream with a bound spec, and the growl with an error.
+
+### Look
+
+Every command shows a spinner while it reads the repo. `issues` draws a haunt bar for each issue, and `fix` ends with a tombstone box listing the spec files, the likely code and earlier attempts.
+
+The decoration only appears on a live terminal and always goes to stderr. Piped output, `--out` files and `forkhell mcp` stay plain and silent. `NO_COLOR=1` turns off colour, `FORKHELL_NO_ANIM=1` or `--quiet` turns off animation, and `FORKHELL_NO_SOUND=1` or `--mute` turns off sound.
 
 Inside a clone, `fix <n>` reads the local code and finds the repo from `git remote`. It writes:
 
