@@ -150,7 +150,7 @@ def narrate(scenes, rate):
     return sum(s['vo_len'] for s in scenes)
 
 
-AUDIO_EXT = ('.m4a', '.mp3', '.wav', '.aiff', '.aif', '.caf', '.ogg', '.webm', '.flac')
+AUDIO_EXT = ('.opus', '.m4a', '.mp3', '.wav', '.aiff', '.aif', '.caf', '.ogg', '.webm', '.flac')
 
 
 def use_recordings(scenes, folder):
