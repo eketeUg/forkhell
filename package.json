@@ -2,11 +2,23 @@
   "name": "forkhell",
   "version": "0.1.0",
   "private": true,
+  "description": "See how any GitHub repo works, rank its issues by how haunted they are, and turn any issue into a Kiro spec.",
+  "license": "MIT",
+  "bin": {
+    "forkhell": "bin/forkhell.mjs"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && npm run build:cli",
+    "build:cli": "esbuild cli/forkhell.ts --bundle --platform=node --format=esm --target=node18 --outfile=bin/forkhell.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.cli.json",
     "lint": "eslint src --ext ts,tsx"
   },
   "dependencies": {
@@ -17,9 +29,11 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.1",
+    "esbuild": "^0.28.2",
     "typescript": "^5.5.3",
     "vite": "^5.4.2"
   }
