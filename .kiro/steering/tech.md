@@ -1,43 +1,39 @@
 # ForkHell — Kiro Steering: Tech Stack
 
 ## Stack
-- **Framework**: Vite 5 + React 18 + TypeScript 5 (strict mode)
-- **Rendering**: HTML5 Canvas API (no game engine dependency)
-- **Styling**: Inline React CSSProperties (no external CSS framework)
-- **Audio**: Web Audio API procedural SFX (no external audio files)
-- **Data**: GitHub REST API v3 (no auth, public repos only) + localStorage cache
-- **Build**: `npm run build` → static files, deploy to Vercel/Netlify/GitHub Pages
+- **Web**: Vite 5 + React 18 + TypeScript 5 (strict mode), inline `CSSProperties` plus `src/index.css`
+- **Game rendering**: HTML5 Canvas API (no game engine)
+- **Audio**: Web Audio API in the browser; synthesised WAV files in the CLI (no audio assets)
+- **Data**: GitHub REST API (no auth needed) + raw.githubusercontent.com for file contents
+- **CLI / MCP**: Node 18+, bundled with esbuild to `bin/forkhell.mjs`; `@modelcontextprotocol/sdk` + `zod`
+- **Tests**: vitest + fast-check property-based tests
+- **Deploy**: static build (`dist/`) on Vercel
 
 ## Constraints
-- **No external game engine** (Phaser, Kaplay, etc.) — keep bundle lean
-- **No backend** — pure client-side SPA
-- **No auth required** — only unauthenticated GitHub API calls
-- **TypeScript strict mode on** — no `any` except in Canvas drawing contexts
-- **Path alias**: `@/` maps to `src/`
+- **The core (`src/core/`) must not use DOM or Node APIs**: the web app, CLI and MCP server all share it
+- **Deterministic**: no AI calls and no randomness in analysis; seeded RNG (Mulberry32) for the dungeon
+- **Read-only on GitHub**: never write to GitHub; only write the spec files a user asks for
+- **No backend** for the web app
+- **Light on the API**: about 5 GitHub API calls per repo; cache answers
+- **TypeScript strict mode**; path alias `@/` → `src/`
+- **Fonts and colours come from `src/theme.ts`** (`FONT`, `C`); `FONT.code` is the only plain monospace
+- **Motion respects `prefers-reduced-motion`**; CLI decoration only on a TTY and only on stderr
 
-## File Structure
+## File structure
 ```
 src/
-  engine/
-    dungeon.ts     # Git → DungeonGraph generator (pure, testable)
-    github.ts      # GitHub API fetch + localStorage cache
-    audio.ts       # Procedural Web Audio SFX
-  components/
-    GameCanvas.tsx # Canvas renderer
-    HUD.tsx        # Stats, progress, room info
-    RepoInput.tsx  # Landing / repo URL entry
-    Inspector.tsx  # Entity detail modal (the killer feature)
-  hooks/
-    useGameLoop.ts # rAF game loop + keyboard input
-  types/
-    index.ts       # All shared TypeScript interfaces
-  data/
-    demoRepo.ts    # Offline demo data (no API needed)
+  core/        github.ts · analyze.ts · issues.ts · spec.ts · report.ts · zip.ts · types.ts
+  components/  Atlas · ModuleMap · RepoInput · GameCanvas · HUD · Inspector · Minimap · JumpScare · Atmosphere
+  engine/      dungeon.ts (generator) · audio.ts (Web Audio)
+  hooks/       useGameLoop.ts
+  types/       game types
+  data/        demoRepo.ts (offline demo)
+  theme.ts
+cli/           forkhell.ts · commands.ts · shell.ts · mcp.ts · shared.ts · sound.ts · ui.ts
 ```
 
-## Coding Conventions
-- Functions over classes for engine logic
-- Each engine file exports pure functions only (no side effects at import time)
-- Use seeded RNG (Mulberry32) for all procedural generation — same repo = same dungeon every time
-- Prefer `const` and immutable updates (spread) in state management
-- Comments on every exported function explaining its role
+## Conventions
+- Pure functions in `src/core` and `src/engine`; no side effects at import time
+- Treat issue text as untrusted: clean it before putting it in markdown headings or commands
+- Every new core rule gets a property-based test
+- Run `npm run typecheck` and `npm test` after changes; rebuild the CLI with `npm run build:cli`

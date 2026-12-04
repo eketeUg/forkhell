@@ -1,7 +1,5 @@
 # How we used Kiro to build ForkHell
 
-> Lines marked **[FILL]** need your own facts. Delete any claim you can't stand behind: judges check the repo.
-
 ForkHell was built entirely in the **Kiro Crew** app, in two phases:
 
 1. **The dungeon game**, built spec-first from `.kiro/specs/forkhell/`.

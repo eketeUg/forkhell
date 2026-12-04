@@ -1,57 +1,72 @@
 # ForkHell — Implementation Tasks
 
-## Day 1 — Foundation ✅ (scaffold complete)
+## Phase 1 — Foundation ✅
 
 - [x] Project scaffold: Vite + React + TypeScript
 - [x] `.kiro/` specs and steering files
 - [x] TypeScript types (`src/types/index.ts`)
-- [x] GitHub API fetcher with localStorage cache (`src/engine/github.ts`)
+- [x] GitHub API fetcher with localStorage cache (now `src/core/github.ts`)
 - [x] Deterministic dungeon generator (`src/engine/dungeon.ts`)
 - [x] Demo repo offline data (`src/data/demoRepo.ts`)
-- [x] Procedural 8-bit audio SFX (`src/engine/audio.ts`)
-- [x] Game loop hook with keyboard + combat + loot pickup (`src/hooks/useGameLoop.ts`)
-- [x] Canvas renderer (`src/components/GameCanvas.tsx`)
-- [x] HUD component (`src/components/HUD.tsx`)
-- [x] Repo input / landing screen (`src/components/RepoInput.tsx`)
-- [x] Inspector modal (`src/components/Inspector.tsx`)
-- [x] App state machine (`src/App.tsx`)
+- [x] Procedural audio SFX (`src/engine/audio.ts`)
+- [x] Game loop hook with keyboard, combat and loot pickup (`src/hooks/useGameLoop.ts`)
+- [x] Canvas renderer, HUD, landing screen, Inspector, App state machine
 
-## Day 2 — Core Gameplay Loop
+## Phase 2 — Core gameplay loop ✅
 
-- [ ] Tile-based collision detection (replace boundary clamp with per-tile walkability check)
-- [ ] Room navigation — move player between connected rooms (walk to room edge → transition)
-- [ ] Monster AI — simple patrol/wander within room bounds each frame
-- [ ] Player receives damage from monsters on contact
-- [ ] Game Over trigger when player HP ≤ 0
-- [ ] Minimap component (top-right corner, shows discovered rooms)
-- [ ] Room discovery: adjacent rooms reveal on enter
-- [ ] Boss room door locks until all previous rooms are cleared
+- [x] Room navigation: doors on the top/bottom walls move the player between connected rooms
+- [x] Monster AI: chase the player inside an aggro range, per-tier speed
+- [x] Contact damage (attack − defense) with 800 ms invulnerability and knockback
+- [x] Game Over when player HP ≤ 0
+- [x] Attack and footstep cooldowns
+- [x] Loot applies stats (potion, weapon, shield, artifact)
+- [x] Minimap of commit rooms with discovered / cleared / current states
+- [x] Forward door sealed until the room is cleared
+- [x] Zero-issue repos are still winnable
+- [ ] Tile-based collision (still a room-bounds clamp)
 
-## Day 3 — Polish & Atmosphere
+## Phase 3 — Horror atmosphere ✅
 
-- [ ] Particle effects on monster defeat and loot pickup (Canvas confetti/sparks)
-- [ ] Screen shake on hit received
-- [ ] Fog of war — undiscovered rooms hidden on minimap
-- [ ] Torch flicker ambient animation on floor tiles
-- [ ] Animated entrance portal / descent cutscene (3-second intro)
-- [ ] "Repo lore" intro text panel (repo description + stars displayed as dungeon inscription)
-- [ ] Trap tiles for stale issues (>30 days old) — step on them, lose HP
-- [ ] Victory screen: list all slain issues and collected loot with GitHub links
-- [ ] Responsive layout (mobile-friendly HUD and canvas scaling)
+- [x] Bundled horror fonts and a shared theme (`src/theme.ts`)
+- [x] Procedural stone crypt textures, torchlight darkness, red eyes in the dark
+- [x] Blood particles and floor stains, screen shake, low-HP pulse
+- [x] Lightning with distance-timed thunder, fog, embers, blood drips
+- [x] Jump scares showing the real issue title, with a toggle
+- [x] Ambient drone, heartbeat, growls and screams (Web Audio, no files)
+- [x] Victory screen listing slain issues with GitHub links
+- [x] `prefers-reduced-motion` respected everywhere
+- [ ] Trap tiles for stale issues
 
-## Day 4 — Submission
+## Phase 4 — Repo scanner and Kiro spec writer ✅
 
-- [ ] Deploy to Vercel / Netlify / GitHub Pages
-- [ ] Record 2-minute demo video (use own repo, zoom into Inspector moment)
-- [ ] Write README.md with:
-  - What it is + category (Frankenstein)
-  - How to run it
-  - How Kiro was used (spec-driven build, `.kiro/` folder tour)
-  - Screenshots
-- [ ] Hackathon submission form
+- [x] Shared core with no DOM or Node APIs (`src/core/`)
+- [x] Repo analysis: languages, imports/exports per language, modules, module graph, entry points, central files, reading order
+- [x] Haunt score (age 40 + silence 30 + pain 30)
+- [x] Issue context: match paths, stack frames, names and errors to files; snippets; prior PRs
+- [x] Kiro spec writer: requirements (EARS), design, tasks, agent prompt; `REFINE` markers for guesses
+- [x] Markdown breakdown with a Mermaid module graph
+- [x] Web Atlas: Overview, Map, Issues, Start here; spec `.zip` download; shareable links
+- [x] Dungeon monsters link back to their Kiro spec
 
-## Stretch Goals (if time allows)
-- [ ] GitHub token optional input (for private repos / higher rate limit)
-- [ ] Kiro Spec Mode: load a repo that has `.kiro/specs/*/tasks.md` and render `[ ]`/`[x]` tasks as dungeon quests
-- [ ] Share link: encode repo URL in URL hash so dungeons are shareable
-- [ ] Leaderboard: top repos by "demon count" (open issues)
+## Phase 5 — CLI and MCP ✅
+
+- [x] CLI: `explain`, `issues`, `fix`, `map`, bundled to `bin/forkhell.mjs`
+- [x] Interactive crypt shell that remembers the repo, with history and Tab completion
+- [x] Animated ASCII logo, spinner, haunt bars, synthesised sounds; plain output for pipes
+- [x] MCP server: `explain_repo`, `module_map`, `list_haunted_issues`, `issue_context`, `write_kiro_spec`
+- [x] Steering for when Kiro should call each MCP tool
+
+## Phase 6 — Quality and submission ✅
+
+- [x] 17 property-based tests (fast-check + vitest)
+- [x] Hooks: typecheck and property tests on save, mapping sync, theme guard
+- [x] Logo and favicons
+- [x] Deploy to Vercel
+- [x] README with screenshots, demo video, Devpost description and Kiro write-up
+
+## Next
+
+- [ ] Optional AI pass for duplicate and already-fixed issues
+- [ ] GitHub Action posting a weekly haunting report
+- [ ] "Sign in with GitHub" for one-click label/close/comment
+- [ ] Package the MCP server and steering as a Kiro Power

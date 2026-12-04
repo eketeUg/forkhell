@@ -79,7 +79,7 @@ collected: boolean
 3. **Tiles**: Build a rectangular tile grid with wall border and walkable interior.
 4. **Monsters**: Distribute open issues across rooms (not entrance). Tier from labels.
 5. **Loot**: Distribute merged PRs across rooms. Tier from PR title keywords.
-6. **Connections**: Linear graph (room[i] ↔ room[i+1]) for Day 1; branching optional.
+6. **Connections**: Linear graph (room[i] ↔ room[i+1]); doors on the top and bottom walls.
 
 ## Game Loop (useGameLoop)
 
