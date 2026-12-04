@@ -7,6 +7,7 @@
 <p align="center">
   <a href="https://forkhell.vercel.app">Live app</a> ·
   <a href="https://forkhell.vercel.app/?repo=expressjs/express&issue=7532">Try it on express #7532</a> ·
+  <a href="https://youtu.be/YLWUL20rQB8">Demo video</a> ·
   <a href="#-the-cli">CLI</a> ·
   <a href="#-the-mcp-server-for-ai-agents">MCP server</a> ·
   <a href="docs/kiro-writeup.md">How we used Kiro</a>
@@ -14,7 +15,7 @@
 
 <p align="center"><i>Kiroween 2026 · Frankenstein category · MIT license · built with Kiro Crew</i></p>
 
-<p align="center"><img src="docs/screenshots/title.jpg" width="900" alt="ForkHell title screen: blood-dripping FORKHELL logo above a 'speak the name of the cursed repository' input"></p>
+<p align="center"><a href="https://youtu.be/YLWUL20rQB8"><img src="docs/screenshots/title.jpg" width="900" alt="ForkHell title screen. Click to watch the 2:40 demo video on YouTube."></a><br><a href="https://youtu.be/YLWUL20rQB8">▶ Watch the 2:40 demo</a></p>
 
 ---
 
