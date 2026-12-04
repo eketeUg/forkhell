@@ -173,6 +173,11 @@ export default function App() {
     startGame(dungeon, true)
   }, [startGame])
 
+  // ?demo opens the demo dungeon straight away (handy for sharing and for judges).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('demo')) handleDemo()
+  }, [handleDemo])
+
   const handleEntityClick = useCallback((entity: Monster | Loot | null) => {
     dispatch((prev) => ({ ...prev, selectedEntity: entity }))
   }, [])

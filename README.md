@@ -14,6 +14,8 @@
 
 <p align="center"><i>Kiroween 2026 · Frankenstein category · MIT license · built with Kiro Crew</i></p>
 
+<p align="center"><img src="docs/screenshots/title.jpg" width="900" alt="ForkHell title screen: blood-dripping FORKHELL logo above a 'speak the name of the cursed repository' input"></p>
+
 ---
 
 ## Contents
@@ -212,6 +214,22 @@ Anything ForkHell had to guess is marked `<!-- REFINE -->`, so Kiro confirms it 
 
 ### The Atlas: four tabs
 
+**Overview**: what the repo is, how it's built and how to run it.
+
+![Atlas Overview of expressjs/express: language bar, counts, frameworks, run scripts, entry points, central files and the parts table](docs/screenshots/overview.jpg)
+
+**Map**: modules as graves, arrows for imports. Click one to explore it.
+
+![Module map of pallets/flask: src/flask modules connected by red import arrows, with a side panel for the chosen module](docs/screenshots/map.jpg)
+
+**Issues**: most haunted first, where the bug hides, earlier PRs, and the live Kiro spec.
+
+![Issues tab for expressjs/express #7532: ranked issue list, haunt bars, lib/request.js code snippet at line 383, prior PRs and the Kiro spec preview](docs/screenshots/issues.jpg)
+
+**Start here**: a reading order and first quests for new developers.
+
+![Start here tab: reading order, good first issues and risky files for expressjs/express](docs/screenshots/start-here.jpg)
+
 | Tab | What you see |
 |---|---|
 | **Overview** | Description, language bar, counts (files, modules, tests, issues, stars), frameworks, npm scripts, entry points, central files, and the parts table (each module's job, size, what it uses, what uses it). **Download full breakdown** saves `FORKHELL-<repo>.md` with a Mermaid graph. |
@@ -231,6 +249,7 @@ From the Issues tab you can:
 | `?repo=owner/repo` | Opens that repo's Atlas straight away |
 | `&issue=7532` | Opens the Issues tab on that issue |
 | `&tab=map` | Opens a tab: `overview`, `map`, `issues` or `start` |
+| `?demo` | Opens the demo dungeon straight away |
 
 ### Atmosphere
 
@@ -244,6 +263,8 @@ From the Issues tab you can:
 ## 💀 The CLI
 
 The CLI is one bundled file, `bin/forkhell.mjs`. It works two ways.
+
+![forkhell help: blood-red ASCII logo with drips, an omen line, and the list of rituals](docs/screenshots/cli-help.png)
 
 ### A. The interactive crypt (stays open)
 
@@ -300,6 +321,8 @@ When you run `fix` inside a clone of the same repo, it reads **your local files*
 - **`issues`**: a coloured haunt bar per issue (bone → ember → blood) and a `HAUNTED` / `RESTLESS` / `AT REST` tag.
 - **`fix`**: a tombstone box with the issue, its haunt score, the four spec files, **where the demon hides** (top files) and **those who tried before** (earlier PRs).
 - **`explain`**: the markdown breakdown, coloured for the terminal.
+
+![forkhell issues and forkhell fix 7532 on expressjs/express: haunt bars, then a tombstone box with the spec files, where the demon hides and earlier PRs](docs/screenshots/cli-fix.png)
 
 ### Sound 🔊
 
@@ -377,7 +400,9 @@ The steering file [`.kiro/steering/forkhell-mcp.md`](.kiro/steering/forkhell-mcp
 
 ## ⚔️ The dungeon (bonus mode)
 
-Press **Descend into the dungeon** in the Atlas. The scanned repo becomes a horror crawler.
+Press **Descend into the dungeon** in the Atlas. The scanned repo becomes a horror crawler. Or open the demo straight away: [forkhell.vercel.app/?demo](https://forkhell.vercel.app/?demo).
+
+![The dungeon: a hooded figure with a torch in a dark stone crypt with bones, blood and wall torches, the Blood/Souls/Depth bars above and the commit map on the right](docs/screenshots/dungeon.jpg)
 
 | GitHub | Dungeon |
 |---|---|
