@@ -1,0 +1,32 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "typecheck-engine-on-save",
+      "trigger": "PostFileSave",
+      "matcher": "src/(engine|hooks|types)/.*\\.tsx?$",
+      "action": {
+        "type": "command",
+        "command": "npm run --silent typecheck"
+      }
+    },
+    {
+      "name": "keep-mapping-in-sync",
+      "trigger": "PostFileSave",
+      "matcher": "src/engine/dungeon\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "dungeon.ts changed. Check that the GitHub-to-dungeon mapping (commits -> rooms, issues -> monsters by label, merged PRs -> loot by title) still matches .kiro/steering/product.md and the README tables. Update whichever is out of date, and keep generation deterministic for the same owner/repo seed."
+      }
+    },
+    {
+      "name": "horror-theme-guard",
+      "trigger": "PostFileSave",
+      "matcher": "src/components/.*\\.tsx$",
+      "action": {
+        "type": "agent",
+        "prompt": "A UI component changed. Fonts and colors must come from src/theme.ts (FONT, C), never a raw font name like 'Courier New' or a stray hex color. Any new animation must respect prefers-reduced-motion. Fix the component if it breaks either rule."
+      }
+    }
+  ]
+}

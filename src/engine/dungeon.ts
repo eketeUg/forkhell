@@ -249,3 +249,16 @@ export function dungeonProgress(dungeon: DungeonGraph): number {
   const cleared = dungeon.rooms.filter(isRoomCleared).length
   return Math.round((cleared / total) * 100)
 }
+
+// ─── Doors ────────────────────────────────────────────────────────────────────
+
+/** Tile column of the doors in a room (top door → previous room, bottom door → next room). */
+export function doorCol(room: Room): number {
+  return Math.floor(room.width / 2)
+}
+
+/** Linear neighbours: rooms are generated in commit order, so index ± 1. */
+export function roomNeighbors(dungeon: DungeonGraph, room: Room): { prev?: Room; next?: Room } {
+  const i = dungeon.rooms.findIndex((r) => r.id === room.id)
+  return { prev: dungeon.rooms[i - 1], next: dungeon.rooms[i + 1] }
+}

@@ -70,6 +70,8 @@ export interface Monster {
   sourceIssue: GitIssue        // The real GitHub issue behind this monster
   defeated: boolean
   sprite: string               // emoji or sprite key
+  fx?: number                  // live pixel-centre position (set once the monster moves)
+  fy?: number
 }
 
 export interface Loot {
@@ -125,6 +127,10 @@ export interface Player {
   stats: PlayerStats
   inventory: Loot[]
   defeatedMonsters: string[]  // monster ids
+  lastAttackAt?: number       // rAF timestamps, for cooldowns
+  lastStepAt?: number
+  lastHurtAt?: number
+  toast?: { text: string; at: number }  // latest pickup message
 }
 
 // ─── Game State ───────────────────────────────────────────────────────────────
