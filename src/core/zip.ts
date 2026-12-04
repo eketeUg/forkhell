@@ -16,7 +16,7 @@ export function crc32(data: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0
 }
 
-export function zip(files: Array<{ path: string; text: string }>): Uint8Array {
+export function zip(files: Array<{ path: string; text: string }>): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder()
   const chunks: Uint8Array[] = []
   const central: Uint8Array[] = []
@@ -56,7 +56,7 @@ export function zip(files: Array<{ path: string; text: string }>): Uint8Array {
   end.setUint32(12, cenSize, true)
   end.setUint32(16, offset, true)
   const all = [...chunks, ...central, new Uint8Array(end.buffer)]
-  const out = new Uint8Array(all.reduce((s, c) => s + c.length, 0))
+  const out = new Uint8Array(new ArrayBuffer(all.reduce((s, c) => s + c.length, 0)))
   let p = 0
   for (const c of all) {
     out.set(c, p)

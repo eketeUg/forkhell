@@ -8,9 +8,12 @@ interface Props {
   onDemo: () => void
   loading: boolean
   error: string | null
+  loadingMsg?: string
 }
 
-export default function RepoInput({ value, onChange, onSubmit, onDemo, loading, error }: Props) {
+const EXAMPLES = ['expressjs/express', 'pallets/flask', 'eketeUg/forkhell']
+
+export default function RepoInput({ value, onChange, onSubmit, onDemo, loading, error, loadingMsg }: Props) {
   return (
     <div style={styles.screen}>
       <Atmosphere sigil />
@@ -19,8 +22,8 @@ export default function RepoInput({ value, onChange, onSubmit, onDemo, loading, 
         <div style={styles.kicker} className="fh-flicker">✝ abandon all hope ✝</div>
         <h1 className="fh-blood-title" style={styles.logo}>FORKHELL</h1>
         <div style={styles.tagline}>
-          Every commit, a <span style={styles.red}>crypt</span>. Every bug, a <span style={styles.red}>demon</span>.
-          <br />Your repository is waiting for you.
+          See how any repo <span style={styles.red}>really</span> works. Find the bugs that <span style={styles.red}>haunt</span> it.
+          <br />Bind each one to a Kiro spec, and send it back to the grave.
         </div>
 
         <div className="fh-panel" style={styles.panel}>
@@ -39,18 +42,28 @@ export default function RepoInput({ value, onChange, onSubmit, onDemo, loading, 
             autoFocus
           />
           <button className="fh-btn-blood" style={styles.btn} onClick={onSubmit} disabled={loading || !value.trim()}>
-            {loading ? <span className="fh-heartbeat" style={{ display: 'inline-block' }}>Summoning…</span> : 'Descend into the pit'}
+            {loading ? <span className="fh-heartbeat" style={{ display: 'inline-block' }}>Summoning…</span> : 'Open the crypt'}
           </button>
+          {loading && loadingMsg && <div style={styles.progress}>{loadingMsg}</div>}
+
+          {!loading && (
+            <div style={styles.examples}>
+              try:{' '}
+              {EXAMPLES.map((ex) => (
+                <button key={ex} style={styles.example} onClick={() => onChange(ex)}>{ex}</button>
+              ))}
+            </div>
+          )}
 
           {error && <div style={styles.error}>☠ The ritual failed: {error}</div>}
         </div>
 
         <button className="fh-btn-ghost" onClick={onDemo} disabled={loading}>
-          Wander the demo crypt
+          Just play the demo dungeon
         </button>
 
         <div style={styles.footnote}>
-          Public GitHub only · no sign-in · souls cached for 10 minutes · 🔊 sound on
+          Public GitHub repos · no sign-in · read-only · CLI: <code>npx github:eketeUg/forkhell</code>
         </div>
       </div>
     </div>
@@ -90,6 +103,9 @@ const styles: Record<string, React.CSSProperties> = {
   label: { fontFamily: FONT.horror, fontSize: 20, color: C.bone, letterSpacing: '0.08em' },
   input: { width: '100%', textAlign: 'center' },
   btn: { width: '100%' },
+  progress: { fontFamily: FONT.body, fontSize: 14, color: C.parchment },
+  examples: { fontFamily: FONT.body, fontSize: 13, color: C.dust },
+  example: { fontFamily: FONT.body, fontSize: 13, letterSpacing: 0, background: 'transparent', border: 'none', color: C.parchment, textDecoration: 'underline', textDecorationColor: C.blood, margin: '0 4px', padding: 0 },
   error: { fontFamily: FONT.body, color: C.wound, fontSize: 14, textShadow: `0 0 6px ${C.blood}` },
-  footnote: { fontFamily: FONT.body, fontSize: 12, color: C.shadow, marginTop: 6 },
+  footnote: { fontFamily: FONT.body, fontSize: 12, color: C.dust, marginTop: 6 },
 }

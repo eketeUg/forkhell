@@ -7,6 +7,8 @@ export const FONT = {
   horror: '"Creepster", fantasy',
   /** Old typewriter: body text, numbers, commit messages. */
   body: '"Special Elite", "Courier New", monospace',
+  /** Plain monospace for source code and specs, where readability beats mood. */
+  code: '"Courier New", ui-monospace, monospace',
 }
 
 export const C = {

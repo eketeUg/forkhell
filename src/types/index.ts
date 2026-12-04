@@ -135,7 +135,7 @@ export interface Player {
 
 // ─── Game State ───────────────────────────────────────────────────────────────
 
-export type GamePhase = 'menu' | 'loading' | 'playing' | 'paused' | 'gameover' | 'victory'
+export type GamePhase = 'menu' | 'loading' | 'atlas' | 'playing' | 'paused' | 'gameover' | 'victory'
 
 export interface GameState {
   phase: GamePhase

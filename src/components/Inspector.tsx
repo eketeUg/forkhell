@@ -4,6 +4,8 @@ import { C, FONT } from '@/theme'
 interface Props {
   entity: Monster | Loot | null
   onClose: () => void
+  /** When set, monsters get a button that opens their issue as a Kiro spec in the atlas. */
+  onSpec?: (issueNumber: number) => void
 }
 
 function isMonster(e: Monster | Loot): e is Monster {
@@ -21,7 +23,7 @@ const TIER_LORE: Record<string, string> = {
   artifact: 'It hums with the power of a new feature.',
 }
 
-export default function Inspector({ entity, onClose }: Props) {
+export default function Inspector({ entity, onClose, onSpec }: Props) {
   if (!entity) return null
   const isM = isMonster(entity)
   const tier = entity.tier
@@ -53,6 +55,11 @@ export default function Inspector({ entity, onClose }: Props) {
                 Read the curse on GitHub →
               </a>
             </div>
+            {onSpec && (
+              <button className="fh-btn-blood" style={{ fontSize: 17, width: '100%', marginBottom: 10 }} onClick={() => onSpec(entity.sourceIssue.number)}>
+                Bind it to a Kiro spec
+              </button>
+            )}
             <div style={styles.tip}>Get close and press <kbd>Space</kbd> to strike.</div>
           </>
         ) : (

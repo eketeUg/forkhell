@@ -55,7 +55,13 @@ export function moduleOf(path: string): string {
 }
 
 const ROLES: Array<[RegExp, string]> = [
-  [/(^|\/)(components?|ui|views?|pages|screens|widgets|layouts?)$/i, 'UI components and screens'],
+  [/(^|\/)(app|application|main|server|kernel|__init__|index|mod|lib)$/i, 'Main object and public API'],
+  [/(^|\/)(ctx|context|globals|signals|events?)$/i, 'Shared context and events'],
+  [/(^|\/)(json|serializ\w*|encod\w*|pars\w+|format\w*)$/i, 'Parsing and serialization'],
+  [/(^|\/)(sessions?|cookies?|cache)$/i, 'Sessions and caching'],
+  [/(^|\/)(logging|log|logger|debug\w*)$/i, 'Logging and debugging'],
+  [/(^|\/)(testing|test_?utils)$/i, 'Test helpers'],
+  [/(^|\/)(components?|ui|views?|pages|screens|widgets|layouts?|templat\w*)$/i, 'UI, views and templates'],
   [/(^|\/)(routes?|controllers?|handlers?|api|endpoints|resolvers)$/i, 'HTTP routes and request handlers'],
   [/(^|\/)(models?|schemas?|entities|db|database|migrations|prisma|orm)$/i, 'Data models and storage'],
   [/(^|\/)(services?|domain|usecases|core|engine)$/i, 'Core logic and services'],
@@ -263,6 +269,23 @@ export async function analyzeRepo(source: RepoSource, opts: AnalyzeOptions = {})
   for (const n of nodes) for (const i of new Set(n.imports)) {
     const t = byPath.get(i)
     if (t) t.importedBy++
+  }
+
+  // A module holding most of the code says nothing on a map: split it one level deeper
+  // (its subfolders, or its files when it is flat). Repeat a couple of times.
+  for (let round = 0; round < 2; round++) {
+    // share of non-test code, so a huge test folder does not hide a dominant library module
+    const total = nodes.filter((n) => !n.isTest).reduce((s, n) => s + n.lines, 0) || 1
+    const byMod = new Map<string, FileNode[]>()
+    for (const n of nodes) byMod.set(n.module, [...(byMod.get(n.module) ?? []), n])
+    for (const [mod, files] of byMod) {
+      const share = files.reduce((s, f) => s + f.lines, 0) / total
+      if (share < 0.35 || files.length < 6 || mod === '(root)' || files.every((f) => f.isTest)) continue
+      for (const f of files) {
+        const rest = f.path.slice(mod.length + 1).split('/')
+        f.module = rest.length > 1 ? `${mod}/${rest[0]}` : `${mod}/${rest[0].replace(/\.[^.]+$/, '')}`
+      }
+    }
   }
 
   // modules

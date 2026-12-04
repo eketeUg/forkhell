@@ -15,6 +15,17 @@ function oneLine(s: string | undefined, max = 220): string {
   return (s ?? '').replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`]/g, '').replace(/\s+/g, ' ').trim().slice(0, max)
 }
 
+/** First real paragraph of an issue body: skips headings, templates and code blocks. */
+function intro(body: string): string {
+  const para = body
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .find((p) => p.length > 20 && !/^#{1,6}\s|^\*\*[^*]+\*\*:?\s*$|^[-*]\s*\[[ x]\]/.test(p))
+  return oneLine(para, 500)
+}
+
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
 }
@@ -50,7 +61,7 @@ Haunt score: **${ctx.haunt.total}/100** (${ctx.haunt.level}) · age ${ctx.haunt.
 
 ## Introduction
 
-${oneLine(issue.body, 600) || issue.title}
+${intro(issue.body) || issue.title}
 
 ## Requirement 1: ${isBug ? 'Fix the reported behaviour' : 'Deliver the requested change'}
 

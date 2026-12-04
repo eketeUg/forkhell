@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useReducer, useState } from 'react'
 import type { GameState, Monster, Loot } from '@/types'
 import { generateDungeon } from '@/engine/dungeon'
-import { fetchAllRepoData } from '@/engine/github'
+import { GitHub, analyzeRepo, parseRepo } from '@/core'
+import Atlas, { type AtlasData } from '@/components/Atlas'
 import { Ambient, SFX } from '@/engine/audio'
 import { DEMO_META, DEMO_COMMITS, DEMO_ISSUES, DEMO_PRS } from '@/data/demoRepo'
 import { useGameLoop } from '@/hooks/useGameLoop'
@@ -87,18 +88,85 @@ export default function App() {
     }))
   }, [])
 
+  // ── Atlas: scan the repo, then explore it or descend into it ────────────
+  const [atlas, setAtlas] = useState<AtlasData | null>(null)
+  const [commits, setCommits] = useState<Awaited<ReturnType<GitHub['commits']>>>([])
+  const [loadingMsg, setLoadingMsg] = useState('')
+  const [focusIssue, setFocusIssue] = useState<number | null>(null)
+
   const handleDescend = useCallback(async () => {
     if (!state.repoInput.trim()) return
     dispatch((prev) => ({ ...prev, phase: 'loading', errorMessage: null }))
     try {
-      const { meta, commits, issues, prs } = await fetchAllRepoData(state.repoInput)
-      const dungeon = generateDungeon(meta, commits, issues, prs)
-      startGame(dungeon, false)
+      const { owner, repo } = parseRepo(state.repoInput)
+      const gh = new GitHub({ cache: localCache })
+      setLoadingMsg('Opening the crypt…')
+      const info = await gh.repo(owner, repo)
+      setLoadingMsg('Counting the demons…')
+      const [issues, prs, cms] = await Promise.all([
+        gh.issues(owner, repo),
+        gh.pulls(owner, repo).catch(() => []),
+        gh.commits(owner, repo).catch(() => []),
+      ])
+      const { analysis, contents } = await analyzeRepo(gh.source(owner, repo, info.defaultBranch), {
+        maxFiles: 250,
+        onProgress: (d, t) => setLoadingMsg(`Reading the bones… ${d}/${t} files`),
+      })
+      setAtlas({ repo: info, analysis, contents, issues, prs })
+      setCommits(cms)
+      setFocusIssue(null)
+      dispatch((prev) => ({ ...prev, phase: 'atlas' }))
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unknown error'
       dispatch((prev) => ({ ...prev, phase: 'menu', errorMessage: msg }))
     }
-  }, [state.repoInput, startGame])
+  }, [state.repoInput])
+
+  // Shareable links: ?repo=owner/repo opens that repo's atlas straight away (&issue=N focuses an issue).
+  const [autoRepo] = useState(() => new URLSearchParams(window.location.search).get('repo'))
+  useEffect(() => {
+    if (autoRepo && state.phase === 'menu' && !atlas && state.repoInput !== autoRepo) {
+      dispatch((prev) => ({ ...prev, repoInput: autoRepo }))
+    }
+  }, [autoRepo, state.phase, atlas, state.repoInput])
+  const [autoStarted, setAutoStarted] = useState(false)
+  useEffect(() => {
+    if (autoRepo && !autoStarted && state.repoInput === autoRepo) {
+      setAutoStarted(true)
+      handleDescend().then(() => {
+        const n = Number(new URLSearchParams(window.location.search).get('issue'))
+        if (n) setFocusIssue(n)
+      })
+    }
+  }, [autoRepo, autoStarted, state.repoInput, handleDescend])
+  useEffect(() => {
+    if (atlas) {
+      const url = new URL(window.location.href)
+      url.searchParams.set('repo', `${atlas.repo.owner}/${atlas.repo.name}`)
+      window.history.replaceState(null, '', url)
+    }
+  }, [atlas])
+
+  /** Play the scanned repo as a dungeon: commits → rooms, issues → monsters, merged PRs → relics. */
+  const enterDungeon = useCallback(() => {
+    if (!atlas) return
+    const { repo, issues, prs } = atlas
+    const meta = { owner: repo.owner, name: repo.name, description: repo.description, stars: repo.stars, forks: repo.forks, openIssues: repo.openIssues, language: repo.language, url: repo.url }
+    const gIssues = issues.map((i) => ({ id: i.number, number: i.number, title: i.title.slice(0, 80), labels: i.labels, state: 'open' as const, url: i.url, createdAt: i.createdAt }))
+    const gPRs = prs.filter((p) => p.state === 'merged').map((p) => ({ id: p.number, number: p.number, title: p.title.slice(0, 80), state: 'merged' as const, mergedAt: p.mergedAt, url: p.url }))
+    const rooms = commits.length >= 5 ? commits : [...commits, ...Array.from({ length: 5 - commits.length }, (_, k) => ({ sha: `void-${k}`, message: 'An empty crypt', author: 'nobody', date: '', url: repo.url }))]
+    startGame(generateDungeon(meta, rooms, gIssues, gPRs), false)
+  }, [atlas, commits, startGame])
+
+  /** From a monster in the dungeon straight to its Kiro spec in the atlas. */
+  const bindToSpec = useCallback((issueNumber: number) => {
+    setFocusIssue(issueNumber)
+    dispatch((prev) => ({ ...prev, phase: 'atlas', selectedEntity: null }))
+  }, [])
+
+  const backToAtlas = useCallback(() => {
+    dispatch((prev) => ({ ...prev, phase: atlas ? 'atlas' : 'menu', selectedEntity: null }))
+  }, [atlas])
 
   const handleDemo = useCallback(() => {
     const dungeon = generateDungeon(DEMO_META, DEMO_COMMITS, DEMO_ISSUES, DEMO_PRS)
@@ -110,10 +178,29 @@ export default function App() {
   }, [])
 
   const handleReset = useCallback(() => {
-    dispatch(() => INITIAL_STATE)
+    setAtlas(null)
+    dispatch((prev) => ({ ...INITIAL_STATE, repoInput: prev.repoInput }))
   }, [])
 
+  /** Leaving the dungeon returns to the atlas of a scanned repo, or to the title screen for the demo. */
+  const exitGame = useCallback(() => {
+    if (atlas && !state.isDemo) backToAtlas()
+    else handleReset()
+  }, [atlas, state.isDemo, backToAtlas, handleReset])
+
   // ── Render phases ────────────────────────────────────────────────────────
+
+  if (state.phase === 'atlas' && atlas) {
+    return (
+      <Atlas
+        key={`${atlas.repo.owner}/${atlas.repo.name}:${focusIssue ?? ''}`}
+        data={atlas}
+        initialIssue={focusIssue}
+        onDescend={enterDungeon}
+        onLeave={handleReset}
+      />
+    )
+  }
 
   if (state.phase === 'menu' || state.phase === 'loading') {
     return (
@@ -125,6 +212,7 @@ export default function App() {
           onDemo={handleDemo}
           loading={state.phase === 'loading'}
           error={state.errorMessage}
+          loadingMsg={loadingMsg}
         />
       </div>
     )
@@ -154,7 +242,7 @@ export default function App() {
               ))}
             </div>
           )}
-          <button className="fh-btn-blood" onClick={handleReset}>Descend again</button>
+          <button className="fh-btn-blood" onClick={exitGame}>{atlas && !state.isDemo ? "Back to the atlas" : "Descend again"}</button>
         </div>
       </div>
     )
@@ -174,7 +262,7 @@ export default function App() {
           <p style={{ fontFamily: FONT.body, color: C.dust, fontSize: 14 }}>
             You reached Level {state.player.stats.level} with {state.player.inventory.length} relics.
           </p>
-          <button className="fh-btn-blood" onClick={handleReset}>Rise again</button>
+          <button className="fh-btn-blood" onClick={exitGame}>{atlas && !state.isDemo ? "Back to the atlas" : "Rise again"}</button>
         </div>
       </div>
     )
@@ -197,7 +285,7 @@ export default function App() {
           {state.player.toast.text}
         </div>
       )}
-      <Inspector entity={state.selectedEntity} onClose={() => handleEntityClick(null)} />
+      <Inspector entity={state.selectedEntity} onClose={() => handleEntityClick(null)} onSpec={atlas && !state.isDemo ? bindToSpec : undefined} />
       <JumpScare key={state.dungeon?.generatedAt} state={state} enabled={scares} />
       <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 20, display: 'flex', gap: 8 }}>
         <button className="fh-btn-ghost" style={{ fontSize: 15, padding: '4px 14px' }} onClick={() => setScares((s) => !s)} title="Jump scares">
@@ -206,12 +294,30 @@ export default function App() {
         <button className="fh-btn-ghost" style={{ fontSize: 15, padding: '4px 14px' }} onClick={toggleMute} title={muted ? 'Unmute' : 'Mute'}>
           {muted ? '🔇 Silence' : '🔊 Sound'}
         </button>
-        <button className="fh-btn-ghost" style={{ fontSize: 15, padding: '4px 14px' }} onClick={handleReset}>
+        <button className="fh-btn-ghost" style={{ fontSize: 15, padding: '4px 14px' }} onClick={exitGame}>
           Flee the pit
         </button>
       </div>
     </div>
   )
+}
+
+/** localStorage cache for GitHub API answers (10 min), so a reload does not spend the 60-per-hour limit. */
+const localCache = {
+  get: (k: string) => {
+    try {
+      return localStorage.getItem(k)
+    } catch {
+      return null
+    }
+  },
+  set: (k: string, v: string) => {
+    try {
+      localStorage.setItem(k, v)
+    } catch {
+      // storage full or blocked: skip caching
+    }
+  },
 }
 
 const containerStyle: React.CSSProperties = {

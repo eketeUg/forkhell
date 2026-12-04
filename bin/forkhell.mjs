@@ -187,7 +187,13 @@ function moduleOf(path) {
   return parts[0];
 }
 var ROLES = [
-  [/(^|\/)(components?|ui|views?|pages|screens|widgets|layouts?)$/i, "UI components and screens"],
+  [/(^|\/)(app|application|main|server|kernel|__init__|index|mod|lib)$/i, "Main object and public API"],
+  [/(^|\/)(ctx|context|globals|signals|events?)$/i, "Shared context and events"],
+  [/(^|\/)(json|serializ\w*|encod\w*|pars\w+|format\w*)$/i, "Parsing and serialization"],
+  [/(^|\/)(sessions?|cookies?|cache)$/i, "Sessions and caching"],
+  [/(^|\/)(logging|log|logger|debug\w*)$/i, "Logging and debugging"],
+  [/(^|\/)(testing|test_?utils)$/i, "Test helpers"],
+  [/(^|\/)(components?|ui|views?|pages|screens|widgets|layouts?|templat\w*)$/i, "UI, views and templates"],
   [/(^|\/)(routes?|controllers?|handlers?|api|endpoints|resolvers)$/i, "HTTP routes and request handlers"],
   [/(^|\/)(models?|schemas?|entities|db|database|migrations|prisma|orm)$/i, "Data models and storage"],
   [/(^|\/)(services?|domain|usecases|core|engine)$/i, "Core logic and services"],
@@ -380,6 +386,19 @@ async function analyzeRepo(source, opts = {}) {
   for (const n of nodes) for (const i of new Set(n.imports)) {
     const t = byPath.get(i);
     if (t) t.importedBy++;
+  }
+  for (let round = 0; round < 2; round++) {
+    const total = nodes.filter((n) => !n.isTest).reduce((s, n) => s + n.lines, 0) || 1;
+    const byMod = /* @__PURE__ */ new Map();
+    for (const n of nodes) byMod.set(n.module, [...byMod.get(n.module) ?? [], n]);
+    for (const [mod, files] of byMod) {
+      const share = files.reduce((s, f) => s + f.lines, 0) / total;
+      if (share < 0.35 || files.length < 6 || mod === "(root)" || files.every((f) => f.isTest)) continue;
+      for (const f of files) {
+        const rest = f.path.slice(mod.length + 1).split("/");
+        f.module = rest.length > 1 ? `${mod}/${rest[0]}` : `${mod}/${rest[0].replace(/\.[^.]+$/, "")}`;
+      }
+    }
   }
   const modMap = /* @__PURE__ */ new Map();
   for (const n of nodes) modMap.set(n.module, [...modMap.get(n.module) ?? [], n]);
@@ -663,6 +682,10 @@ var REFINE = "<!-- REFINE: ForkHell guessed this from the issue text. Kiro, conf
 function oneLine(s, max = 220) {
   return (s ?? "").replace(/```[\s\S]*?```/g, " ").replace(/[#>*_`]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 }
+function intro(body) {
+  const para = body.replace(/<!--[\s\S]*?-->/g, "").replace(/```[\s\S]*?```/g, "").split(/\n\s*\n/).map((p) => p.trim()).find((p) => p.length > 20 && !/^#{1,6}\s|^\*\*[^*]+\*\*:?\s*$|^[-*]\s*\[[ x]\]/.test(p));
+  return oneLine(para, 500);
+}
 function slug(s) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 }
@@ -690,7 +713,7 @@ Haunt score: **${ctx.haunt.total}/100** (${ctx.haunt.level}) \xB7 age ${ctx.haun
 
 ## Introduction
 
-${oneLine(issue.body, 600) || issue.title}
+${intro(issue.body) || issue.title}
 
 ## Requirement 1: ${isBug ? "Fix the reported behaviour" : "Deliver the requested change"}
 
