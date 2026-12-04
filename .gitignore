@@ -37,3 +37,6 @@ Thumbs.db
 *~
 
 # Note: .kiro/ is intentionally NOT ignored so specs, steering, and hooks stay tracked.
+
+# Demo video builder (local only)
+docs/video/
