@@ -19,7 +19,7 @@ It needs no AI key and no sign-in. ForkHell gathers the facts, and Kiro does the
 
 ## 🎮 Live Demo
 
-> _Link coming after deployment_
+> [forkhell.vercel.app](https://forkhell.vercel.app) · try it on [expressjs/express #7532](https://forkhell.vercel.app/?repo=expressjs/express&issue=7532)
 
 ## 🚀 Web app
 
