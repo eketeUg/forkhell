@@ -79,6 +79,16 @@ def make_sources():
     im.crop((500, 1000, 1290, 1650)).save(work / 'issues-spec.png')
 
     cards = {
+        'what': f"""
+<img src="file://{ROOT}/public/logo.svg" width=150 style="display:block;margin:0 auto 6px">
+<div class=t>What is ForkHell?</div><div class=s>a repo scanner for developers and AI agents, dressed as a horror game</div>
+<table>
+<tr><td>1 · explain</td><td>how any GitHub repo works, and where to start</td></tr>
+<tr><td>2 · rank</td><td>open issues by how haunted they are</td></tr>
+<tr><td>3 · find</td><td>where each bug hides in the code</td></tr>
+<tr><td>4 · bind</td><td>each issue into a ready Kiro spec</td></tr>
+</table>
+<pre>web app  ·  CLI  ·  MCP server</pre>""",
         'mcp': f"""
 <div class=t>ForkHell MCP server</div><div class=s>forkhell mcp · stdio · read-only on GitHub</div>
 <table>
