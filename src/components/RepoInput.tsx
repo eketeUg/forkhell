@@ -19,6 +19,7 @@ export default function RepoInput({ value, onChange, onSubmit, onDemo, loading, 
       <Atmosphere sigil />
 
       <div style={styles.wrapper}>
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={108} height={108} style={styles.emblem} />
         <div style={styles.kicker} className="fh-flicker">✝ abandon all hope ✝</div>
         <h1 className="fh-blood-title" style={styles.logo}>FORKHELL</h1>
         <div style={styles.tagline}>
@@ -95,6 +96,7 @@ const styles: Record<string, React.CSSProperties> = {
     textAlign: 'center',
     animation: 'fadein 2.5s ease-out',
   },
+  emblem: { marginBottom: -6, filter: 'drop-shadow(0 0 18px #8a0000)' },
   kicker: { fontFamily: FONT.horror, color: C.dust, fontSize: 18, letterSpacing: '0.4em', textTransform: 'uppercase' },
   logo: { fontSize: 'clamp(40px, 9vw, 84px)', lineHeight: 1.1, margin: '0 0 4px' },
   tagline: { fontFamily: FONT.body, fontSize: 16, color: C.parchment, lineHeight: 1.6 },

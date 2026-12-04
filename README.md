@@ -1,3 +1,5 @@
+<p align="center"><img src="public/logo.svg" width="160" alt="ForkHell emblem: a trident whose shaft forks like a git branch"></p>
+
 # ForkHell 🔱
 
 > **Kiroween 2026 · Frankenstein category**

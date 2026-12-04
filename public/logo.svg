@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ForkHell">
+  <!-- BRIEF: ForkHell emblem. A devil's trident whose shaft splits like a git fork (branches with commit
+       nodes), barbed prongs, blood dripping from the prongs and the base. Glowing wound-red on near-black
+       inside a faint sigil ring. Palette from src/theme.ts: #ff1e2d, #c4161c, #8a0000, #5a0a0a, #020000.
+       No fonts, so it renders the same everywhere. -->
+  <defs>
+    <radialGradient id="bg-grad" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#2a0507"/>
+      <stop offset="60%" stop-color="#0c0203"/>
+      <stop offset="100%" stop-color="#020000"/>
+    </radialGradient>
+    <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="460">
+      <stop offset="0%" stop-color="#ff4a4a"/>
+      <stop offset="45%" stop-color="#e0242b"/>
+      <stop offset="100%" stop-color="#7a0008"/>
+    </linearGradient>
+    <linearGradient id="blood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c4161c"/>
+      <stop offset="100%" stop-color="#6a0005"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 0.1 0 0 0  0 0 0.1 0 0  0 0 0 0.9 0" result="red"/>
+      <feMerge><feMergeNode in="red"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <g id="background">
+    <circle cx="256" cy="256" r="250" fill="url(#bg-grad)"/>
+    <circle cx="256" cy="256" r="236" fill="none" stroke="#8a0000" stroke-opacity="0.55" stroke-width="3"/>
+    <circle cx="256" cy="256" r="222" fill="none" stroke="#5a0a0a" stroke-width="2" stroke-dasharray="3 9"/>
+    <!-- faint inverted pentagram in the sigil ring -->
+    <polygon points="256,470 131,85 458,323 54,323 381,85" fill="none" stroke="#5a0a0a" stroke-opacity="0.35" stroke-width="2"/>
+  </g>
+
+  <g id="trident" filter="url(#glow)" stroke="url(#steel)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- shaft -->
+    <path id="shaft" d="M256 448 L256 132" stroke-width="22"/>
+    <!-- side prongs branch off like a git fork -->
+    <path id="branch-left" d="M256 318 C256 262 166 280 166 196 L166 150" stroke-width="20"/>
+    <path id="branch-right" d="M256 318 C256 262 346 280 346 196 L346 150" stroke-width="20"/>
+    <!-- crossguard -->
+    <path id="guard" d="M214 352 L298 352" stroke-width="12"/>
+  </g>
+
+  <g id="barbs" fill="url(#steel)" filter="url(#glow)">
+    <path id="barb-center" d="M256 46 L292 140 L256 118 L220 140 Z"/>
+    <path id="barb-left" d="M166 74 L196 160 L166 142 L136 160 Z"/>
+    <path id="barb-right" d="M346 74 L376 160 L346 142 L316 160 Z"/>
+  </g>
+
+  <g id="commits" stroke="#ff3a3a" stroke-width="7" fill="#0c0203">
+    <circle id="node-fork" cx="256" cy="318" r="19"/>
+    <circle id="node-low" cx="256" cy="404" r="12"/>
+    <circle id="node-left" cx="166" cy="212" r="11"/>
+    <circle id="node-right" cx="346" cy="212" r="11"/>
+  </g>
+
+  <g id="drips" fill="url(#blood)">
+    <path id="drip-base" d="M249 450 C249 470 246 482 246 492 C246 500 252 505 256 505 C260 505 266 500 266 492 C266 482 263 470 263 450 Z"/>
+    <path id="drip-left" d="M161 156 C161 168 159 176 159 182 C159 187 162 190 165 190 C168 190 171 187 171 182 C171 176 169 168 169 156 Z"/>
+    <path id="drip-right" d="M343 156 C343 172 341 182 341 190 C341 196 344 199 347 199 C350 199 353 196 353 190 C353 182 351 172 351 156 Z"/>
+    <path id="drip-center" d="M252 120 C252 128 251 133 251 137 C251 140 253 142 255 142 C257 142 259 140 259 137 C259 133 258 128 258 120 Z" opacity="0.85"/>
+  </g>
+</svg>
