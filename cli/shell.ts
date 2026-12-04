@@ -87,15 +87,17 @@ export async function startShell(gh: GitHub, version: string) {
   })
 
   rl.on('line', async (line) => {
+    // Keep listening while a ritual runs (so Ctrl+C still works), but ignore typed lines.
+    if (busy) return
     const [verb, ...rest] = words(line.trim())
     if (!verb) return prompt()
     const { pos, flags } = flagsOf(rest)
     busy = true
-    rl.pause()
     try {
       switch (verb.toLowerCase().replace(/^forkhell$/, '')) {
         case '':
           // someone typed "forkhell fix 12" out of habit: run the rest
+          busy = false
           rl.emit('line', rest.join(' '))
           return
         case 'use': {
@@ -150,7 +152,6 @@ export async function startShell(gh: GitHub, version: string) {
     } finally {
       busy = false
     }
-    rl.resume()
     prompt()
   })
 

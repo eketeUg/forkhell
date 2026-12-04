@@ -38463,14 +38463,15 @@ async function startShell(gh, version2) {
     if (!busy) process.exit(0);
   });
   rl.on("line", async (line) => {
+    if (busy) return;
     const [verb, ...rest] = words(line.trim());
     if (!verb) return prompt();
     const { pos, flags } = flagsOf(rest);
     busy = true;
-    rl.pause();
     try {
       switch (verb.toLowerCase().replace(/^forkhell$/, "")) {
         case "":
+          busy = false;
           rl.emit("line", rest.join(" "));
           return;
         case "use": {
@@ -38528,7 +38529,6 @@ async function startShell(gh, version2) {
     } finally {
       busy = false;
     }
-    rl.resume();
     prompt();
   });
   prompt();
