@@ -52,6 +52,10 @@ npx github:eketeUg/forkhell fix 7532 --repo expressjs/express             # writ
 npx github:eketeUg/forkhell map .                                         # module graph as Mermaid
 ```
 
+Run `forkhell` with no command for the welcome screen: a blood-red ASCII logo, an omen, and an arrow-key menu that asks for the repo and issue for you. Every command shows a spinner while it reads the repo. `issues` draws a haunt bar for each issue, and `fix` ends with a tombstone box listing the spec files, the likely code and earlier attempts.
+
+The decoration only appears on a live terminal and always goes to stderr. Piped output, `--out` files and `forkhell mcp` stay plain. Set `NO_COLOR=1` for no colour, and `FORKHELL_NO_ANIM=1` or `--quiet` for no animation.
+
 Inside a clone, `fix <n>` reads the local code and finds the repo from `git remote`. It writes:
 
 ```

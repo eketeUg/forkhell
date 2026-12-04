@@ -2873,20 +2873,20 @@ var require_compile = __commonJS({
     var util_1 = require_util();
     var validate_1 = require_validate();
     var SchemaEnv = class {
-      constructor(env) {
+      constructor(env2) {
         var _a3;
         this.refs = {};
         this.dynamicAnchors = {};
         let schema;
-        if (typeof env.schema == "object")
-          schema = env.schema;
-        this.schema = env.schema;
-        this.schemaId = env.schemaId;
-        this.root = env.root || this;
-        this.baseId = (_a3 = env.baseId) !== null && _a3 !== void 0 ? _a3 : (0, resolve_1.normalizeId)(schema === null || schema === void 0 ? void 0 : schema[env.schemaId || "$id"]);
-        this.schemaPath = env.schemaPath;
-        this.localRefs = env.localRefs;
-        this.meta = env.meta;
+        if (typeof env2.schema == "object")
+          schema = env2.schema;
+        this.schema = env2.schema;
+        this.schemaId = env2.schemaId;
+        this.root = env2.root || this;
+        this.baseId = (_a3 = env2.baseId) !== null && _a3 !== void 0 ? _a3 : (0, resolve_1.normalizeId)(schema === null || schema === void 0 ? void 0 : schema[env2.schemaId || "$id"]);
+        this.schemaPath = env2.schemaPath;
+        this.localRefs = env2.localRefs;
+        this.meta = env2.meta;
         this.$async = schema === null || schema === void 0 ? void 0 : schema.$async;
         this.refs = {};
       }
@@ -3070,15 +3070,15 @@ var require_compile = __commonJS({
           baseId = (0, resolve_1.resolveUrl)(this.opts.uriResolver, baseId, schId);
         }
       }
-      let env;
+      let env2;
       if (typeof schema != "boolean" && schema.$ref && !(0, util_1.schemaHasRulesButRef)(schema, this.RULES)) {
         const $ref = (0, resolve_1.resolveUrl)(this.opts.uriResolver, baseId, schema.$ref);
-        env = resolveSchema.call(this, root, $ref);
+        env2 = resolveSchema.call(this, root, $ref);
       }
       const { schemaId } = this.opts;
-      env = env || new SchemaEnv({ schema, schemaId, root, baseId });
-      if (env.schema !== env.root.schema)
-        return env;
+      env2 = env2 || new SchemaEnv({ schema, schemaId, root, baseId });
+      if (env2.schema !== env2.root.schema)
+        return env2;
       return void 0;
     }
   }
@@ -4932,8 +4932,8 @@ var require_ref = __commonJS({
       schemaType: "string",
       code(cxt) {
         const { gen, schema: $ref, it } = cxt;
-        const { baseId, schemaEnv: env, validateName, opts, self } = it;
-        const { root } = env;
+        const { baseId, schemaEnv: env2, validateName, opts, self } = it;
+        const { root } = env2;
         if (($ref === "#" || $ref === "#/") && baseId === root.baseId)
           return callRootRef();
         const schOrEnv = compile_1.resolveRef.call(self, root, baseId, $ref);
@@ -4943,8 +4943,8 @@ var require_ref = __commonJS({
           return callValidate(schOrEnv);
         return inlineRefSchema(schOrEnv);
         function callRootRef() {
-          if (env === root)
-            return callRef(cxt, validateName, env, env.$async);
+          if (env2 === root)
+            return callRef(cxt, validateName, env2, env2.$async);
           const rootName = gen.scopeValue("root", { ref: root });
           return callRef(cxt, (0, codegen_1._)`${rootName}.validate`, root, root.$async);
         }
@@ -4974,14 +4974,14 @@ var require_ref = __commonJS({
     exports.getValidate = getValidate;
     function callRef(cxt, v, sch, $async) {
       const { gen, it } = cxt;
-      const { allErrors, schemaEnv: env, opts } = it;
+      const { allErrors, schemaEnv: env2, opts } = it;
       const passCxt = opts.passContext ? names_1.default.this : codegen_1.nil;
       if ($async)
         callAsyncRef();
       else
         callSyncRef();
       function callAsyncRef() {
-        if (!env.$async)
+        if (!env2.$async)
           throw new Error("async schema referenced by sync schema");
         const valid = gen.let("valid");
         gen.try(() => {
@@ -37861,16 +37861,235 @@ ${spec.prompt}`
   console.error(`forkhell MCP server ${VERSION} ready on stdio`);
 }
 
+// cli/ui.ts
+import { emitKeypressEvents } from "node:readline";
+import { createInterface } from "node:readline/promises";
+var env = process.env;
+var outTTY = !!process.stdout.isTTY;
+var errTTY = !!process.stderr.isTTY;
+var colorOn = !env.NO_COLOR && env.TERM !== "dumb" && (outTTY || errTTY || !!env.FORCE_COLOR);
+var truecolor = /truecolor|24bit/i.test(env.COLORTERM ?? "") || /iTerm|WezTerm|vscode|ghostty|Hyper/i.test(env.TERM_PROGRAM ?? "");
+var animOn = errTTY && !env.CI && !env.FORKHELL_NO_ANIM && !process.argv.includes("--quiet");
+var P = {
+  wound: [255, 30, 45],
+  fresh: [196, 22, 28],
+  blood: [138, 0, 0],
+  rust: [90, 10, 10],
+  ember: [255, 122, 26],
+  bone: [216, 203, 180],
+  parchment: [185, 165, 138],
+  dust: [122, 106, 88],
+  bile: [122, 138, 42]
+};
+function to256([r, g, b]) {
+  const q = (v) => Math.round(v / 255 * 5);
+  return 16 + 36 * q(r) + 6 * q(g) + q(b);
+}
+function fg(rgb, s) {
+  if (!colorOn) return s;
+  return truecolor ? `\x1B[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${s}\x1B[39m` : `\x1B[38;5;${to256(rgb)}m${s}\x1B[39m`;
+}
+var bold = (s) => colorOn ? `\x1B[1m${s}\x1B[22m` : s;
+var dim = (s) => colorOn ? `\x1B[2m${s}\x1B[22m` : s;
+var italic = (s) => colorOn ? `\x1B[3m${s}\x1B[23m` : s;
+var red = (s) => fg(P.wound, s);
+var blood = (s) => fg(P.fresh, s);
+var ember = (s) => fg(P.ember, s);
+var bone = (s) => fg(P.bone, s);
+var dust = (s) => fg(P.dust, s);
+var parch = (s) => fg(P.parchment, s);
+var bile = (s) => fg(P.bile, s);
+var ANSI = /\x1b\[[0-9;]*m/g;
+var visible = (s) => s.replace(ANSI, "").length;
+var mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
+var LOGO = [
+  "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2588\u2588\u2588\u2588\u2557 \u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2557  \u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2557     \u2588\u2588\u2557     ",
+  "\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255D\u2588\u2588\u2554\u2550\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2551 \u2588\u2588\u2554\u255D\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2550\u2550\u255D\u2588\u2588\u2551     \u2588\u2588\u2551     ",
+  "\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255D\u2588\u2588\u2588\u2588\u2588\u2554\u255D \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2557  \u2588\u2588\u2551     \u2588\u2588\u2551     ",
+  "\u2588\u2588\u2554\u2550\u2550\u255D  \u2588\u2588\u2551   \u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2557\u2588\u2588\u2554\u2550\u2588\u2588\u2557 \u2588\u2588\u2554\u2550\u2550\u2588\u2588\u2551\u2588\u2588\u2554\u2550\u2550\u255D  \u2588\u2588\u2551     \u2588\u2588\u2551     ",
+  "\u2588\u2588\u2551     \u255A\u2588\u2588\u2588\u2588\u2588\u2588\u2554\u255D\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2551  \u2588\u2588\u2557\u2588\u2588\u2551  \u2588\u2588\u2551\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2557",
+  "\u255A\u2550\u255D      \u255A\u2550\u2550\u2550\u2550\u2550\u255D \u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D"
+];
+var DRIPS = { 1: 2, 4: 1, 9: 3, 14: 1, 19: 2, 25: 1, 28: 3, 34: 2, 40: 1, 44: 3, 49: 2, 55: 1, 58: 2, 63: 3 };
+function dripLines() {
+  const out = [];
+  for (let row = 0; row < 3; row++) {
+    let line = "";
+    for (let c = 0; c < LOGO[0].length; c++) {
+      const len = DRIPS[c] ?? 0;
+      line += len > row ? len === row + 1 ? "\u25BE" : "\u2503" : " ";
+    }
+    out.push(line);
+  }
+  return out;
+}
+function logoLines() {
+  const cols = process.stderr.columns || 80;
+  if (cols < LOGO[0].length + 4) return [`  ${bold(red("\u2620  F O R K H E L L  \u2620"))}`];
+  const rows = LOGO.map((l, i) => "  " + fg(mix(P.wound, P.blood, i / (LOGO.length - 1)), l));
+  const drips = dripLines().map((l, i) => "  " + fg(mix(P.fresh, P.rust, i / 2), l));
+  return [...rows, ...drips];
+}
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function showLogo() {
+  const lines = logoLines();
+  if (!animOn) {
+    process.stderr.write("\n" + lines.join("\n") + "\n");
+    return;
+  }
+  process.stderr.write("\n\x1B[?25l");
+  for (const l of lines) {
+    process.stderr.write(l + "\n");
+    await sleep(45);
+  }
+  const up = `\x1B[${lines.length}A`;
+  await sleep(120);
+  process.stderr.write(up + lines.map((l) => dim(l.replace(ANSI, ""))).join("\n") + "\n");
+  await sleep(70);
+  process.stderr.write(up + lines.join("\n") + "\n\x1B[?25h");
+}
+var OMENS = [
+  "The crypt remembers every commit you forgot.",
+  "Something in the backlog has been waiting for you.",
+  "Every unanswered issue is a door left open in the dark.",
+  "The oldest bugs are the hungriest.",
+  "Read the bones before you raise the dead.",
+  "It compiles. That is what they all said.",
+  "Somewhere, a TODO is whispering your name.",
+  "No test has ever been written down here."
+];
+function omen() {
+  return OMENS[Math.floor(Math.random() * OMENS.length)];
+}
+function banner(what) {
+  process.stderr.write(`
+  ${red("\u2620")} ${bold(blood("FORKHELL"))} ${dust("\xB7")} ${bone(what)}
+`);
+}
+var FRAMES = ["\u25DC", "\u25E0", "\u25DD", "\u25DE", "\u25E1", "\u25DF"];
+function spinner(text2) {
+  let msg = text2;
+  let i = 0;
+  let timer;
+  const draw = () => process.stderr.write(`\r\x1B[2K  ${red(FRAMES[i++ % FRAMES.length])} ${parch(msg)}`);
+  if (errTTY) {
+    process.stderr.write("\x1B[?25l");
+    draw();
+    timer = setInterval(draw, 90);
+  }
+  const stop = (final) => {
+    if (timer) clearInterval(timer);
+    if (errTTY) process.stderr.write(`\r\x1B[2K${final ? `  ${final}
+` : ""}\x1B[?25h`);
+    else if (final) process.stderr.write(`  ${final.replace(ANSI, "")}
+`);
+  };
+  return {
+    update: (t) => {
+      msg = t;
+    },
+    succeed: (t) => stop(`${bile("\u271D")} ${bone(t)}`),
+    fail: (t) => stop(`${red("\u2620")} ${red(t)}`),
+    stop: () => stop()
+  };
+}
+function hauntBar(score, width = 10) {
+  const filled = Math.round(score / 100 * width);
+  let s = "";
+  for (let i = 0; i < width; i++) {
+    const t = i / (width - 1);
+    const c = t < 0.5 ? mix(P.parchment, P.ember, t * 2) : mix(P.ember, P.wound, (t - 0.5) * 2);
+    s += i < filled ? fg(c, "\u2588") : fg(P.rust, "\u2591");
+  }
+  return s;
+}
+function levelTag(level) {
+  if (level === "haunted") return bold(red("HAUNTED "));
+  if (level === "restless") return ember("RESTLESS");
+  return dust("AT REST ");
+}
+function box(title, lines) {
+  const width = Math.min(Math.max(visible(title) + 4, ...lines.map(visible)) + 2, (process.stdout.columns || 100) - 4);
+  const pad = (s) => s + " ".repeat(Math.max(0, width - visible(s)));
+  const edge = (s) => blood(s);
+  return [
+    `  ${edge("\u256D\u2500")} ${bold(red(title))} ${edge("\u2500".repeat(Math.max(0, width - visible(title) - 2)) + "\u256E")}`,
+    ...lines.map((l) => `  ${edge("\u2502")} ${pad(l)}${edge("\u2502")}`),
+    `  ${edge("\u2570" + "\u2500".repeat(width + 1) + "\u256F")}`
+  ].join("\n");
+}
+function colorMarkdown(md) {
+  if (!colorOn || !outTTY) return md;
+  let inCode = false;
+  return md.split("\n").map((l) => {
+    if (l.startsWith("```")) {
+      inCode = !inCode;
+      return dust(l);
+    }
+    if (inCode) return parch(l);
+    if (/^# /.test(l)) return bold(red(l));
+    if (/^#{2,} /.test(l)) return bold(blood(l));
+    if (/^\|[-| ]+\|$/.test(l)) return fg(P.rust, l);
+    if (l.startsWith("|")) return l.split("|").map((c, i, a) => i === 0 || i === a.length - 1 ? c : bone(c)).join(fg(P.rust, "|"));
+    if (/^> /.test(l)) return italic(parch(l));
+    return l.replace(/`([^`]+)`/g, (_, c) => ember(c)).replace(/\*\*([^*]+)\*\*/g, (_, c) => bold(bone(c))).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => `${bone(t)} ${dust(`(${u})`)}`);
+  }).join("\n");
+}
+function menu(title, items) {
+  return new Promise((resolveChoice) => {
+    const stdin = process.stdin;
+    if (!stdin.isTTY) return resolveChoice(null);
+    let sel = 0;
+    const render = (first) => {
+      if (!first) process.stderr.write(`\x1B[${items.length + 2}A`);
+      process.stderr.write(`\r\x1B[2K  ${bold(bone(title))}  ${dust("\u2191\u2193 to move \xB7 enter to choose \xB7 q to flee")}
+\x1B[2K
+`);
+      items.forEach((it, i) => {
+        const on = i === sel;
+        const pointer = on ? red("\u{1F56F} ") : "   ";
+        const label2 = on ? bold(red(it.label.padEnd(10))) : blood(it.label.padEnd(10));
+        process.stderr.write(`\x1B[2K  ${pointer}${label2} ${on ? bone(it.hint) : dust(it.hint)}
+`);
+      });
+    };
+    emitKeypressEvents(stdin);
+    stdin.setRawMode(true);
+    stdin.resume();
+    process.stderr.write("\x1B[?25l");
+    render(true);
+    const done = (v) => {
+      stdin.off("keypress", onKey);
+      stdin.setRawMode(false);
+      stdin.pause();
+      process.stderr.write("\x1B[?25h\n");
+      resolveChoice(v);
+    };
+    const onKey = (_, key) => {
+      if (key.ctrl && key.name === "c") return done(null);
+      if (key.name === "up" || key.name === "k") sel = (sel - 1 + items.length) % items.length;
+      else if (key.name === "down" || key.name === "j") sel = (sel + 1) % items.length;
+      else if (key.name === "return") return done(items[sel].key);
+      else if (key.name === "escape" || key.name === "q") return done(null);
+      render(false);
+    };
+    stdin.on("keypress", onKey);
+  });
+}
+async function ask(question, def = "") {
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  const answer = await rl.question(`  ${red("\u203A")} ${bone(question)}${def ? dust(` (${def})`) : ""} `);
+  rl.close();
+  return answer.trim() || def;
+}
+
 // cli/forkhell.ts
-var tty = process.stdout.isTTY && !process.env.NO_COLOR;
-var paint = (code) => (s) => tty ? `\x1B[${code}m${s}\x1B[0m` : s;
-var red = paint("31");
-var dim = paint("2");
-var bold = paint("1");
-var yellow = paint("33");
-var green = paint("32");
+var VERSION2 = "0.2.0";
 function die(msg) {
-  console.error(red(`\u2620 ${msg}`));
+  process.stderr.write(`
+  ${red("\u2620")} ${bold(red("The ritual failed:"))} ${bone(msg)}
+
+`);
   process.exit(1);
 }
 function args(argv) {
@@ -37883,89 +38102,186 @@ function args(argv) {
       if (v !== void 0) flags[k] = v;
       else if (argv[i + 1] && !argv[i + 1].startsWith("--")) flags[k] = argv[++i];
       else flags[k] = true;
-    } else pos.push(a);
+    } else if (a === "-h") flags.help = true;
+    else pos.push(a);
   }
   return { pos, flags };
 }
-function progress(done, total) {
-  if (process.stderr.isTTY) process.stderr.write(`\r${dim(`  scanning the crypt\u2026 ${done}/${total} files`)}`);
-  if (process.stderr.isTTY && done === total) process.stderr.write("\n");
+var RITUALS = [
+  ["explain", "[dir | owner/repo] [--out FILE]", "Read the bones: how a repo works, where to start"],
+  ["issues", "[--repo owner/repo] [--limit N]", "Count the demons, most haunted first"],
+  ["fix <n>", "[--repo owner/repo] [--dir .]", "Bind an issue into a Kiro spec"],
+  ["map", "[dir | owner/repo]", "Draw the crypt's module map (Mermaid)"],
+  ["mcp", "", "Open a door for AI agents (MCP on stdio)"]
+];
+function help() {
+  const w = (s) => process.stderr.write(s + "\n");
+  w(`  ${italic(dust(omen()))}  ${dust(`v${VERSION2}`)}
+`);
+  w(`  ${bold(bone("RITUALS"))}`);
+  for (const [cmd, a, d] of RITUALS) w(`    ${bold(red(cmd.padEnd(8)))} ${ember(a.padEnd(34))} ${parch(d)}`);
+  w(`
+  ${bold(bone("EXAMPLES"))}`);
+  for (const ex of ["forkhell explain expressjs/express", "forkhell issues --repo pallets/flask", "forkhell fix 7532 --repo expressjs/express", "forkhell explain . --out FORKHELL.md"]) {
+    w(`    ${dust("$")} ${bone(ex)}`);
+  }
+  w(`
+  ${bold(bone("SPELLS"))}`);
+  w(`    ${ember("GITHUB_TOKEN")}${dust(" \xB7 ")}${ember("GH_TOKEN")}${dust(" \xB7 ")}${ember("gh auth login")}   ${parch("more GitHub calls (optional, 60/hour without)")}`);
+  w(`    ${ember("NO_COLOR=1")}                                ${parch("plain text")}`);
+  w(`    ${ember("FORKHELL_NO_ANIM=1")}${dust(" \xB7 ")}${ember("--quiet")}              ${parch("no animation")}
+`);
+  w(`  ${dust("Read-only on GitHub. The only files it writes are the specs you ask for.")}
+`);
+}
+async function cmdExplain(gh, target, flags) {
+  banner(`reading the bones of ${target ?? "this folder"}`);
+  const spin = spinner("Opening the crypt\u2026");
+  try {
+    const t = await resolveTarget(gh, { repo: target });
+    const { analysis } = await scan(t, (d, n) => spin.update(`Reading the bones\u2026 ${d}/${n} files`));
+    spin.update("Counting the demons\u2026");
+    const issues = t.remote ? await gh.issues(t.remote.owner, t.remote.repo).catch(() => []) : [];
+    const md = buildReport(t.info, analysis, issues);
+    spin.succeed(`${analysis.scannedFiles} files read \xB7 ${analysis.modules.length} modules \xB7 ${issues.length} open issues`);
+    if (flags.out) {
+      writeFileSync2(String(flags.out), md);
+      process.stderr.write(`  ${bile("\u271D")} ${bone("Breakdown written to")} ${ember(String(flags.out))}
+
+`);
+    } else process.stdout.write("\n" + colorMarkdown(md) + "\n");
+  } catch (e) {
+    spin.fail("The crypt would not open");
+    throw e;
+  }
+}
+async function cmdMap(gh, target) {
+  banner(`mapping ${target ?? "this folder"}`);
+  const spin = spinner("Tracing the passages\u2026");
+  const t = await resolveTarget(gh, { repo: target });
+  const { analysis } = await scan(t, (d, n) => spin.update(`Tracing the passages\u2026 ${d}/${n} files`));
+  spin.succeed(`${analysis.modules.length} modules \xB7 ${analysis.edges.length} passages between them`);
+  process.stdout.write(moduleMermaid(analysis) + "\n");
+}
+async function cmdIssues(gh, flags) {
+  const url2 = flags.repo ? String(flags.repo) : repoFromGit(".");
+  if (!url2) die("This folder has no GitHub remote. Pass --repo owner/repo.");
+  const r = parseRepo(url2);
+  banner(`counting the demons of ${r.owner}/${r.repo}`);
+  const spin = spinner("Listening at the graves\u2026");
+  const issues = await gh.issues(r.owner, r.repo);
+  const ranked = rankIssues(issues).slice(0, Number(flags.limit ?? 20));
+  spin.succeed(`${issues.length} open issues`);
+  const cols = process.stdout.columns || 100;
+  const titleW = Math.max(20, Math.min(70, cols - 40));
+  console.log("");
+  for (const { issue: issue2, haunt } of ranked) {
+    const score = haunt.level === "haunted" ? bold(red(String(haunt.total).padStart(3))) : haunt.level === "restless" ? ember(String(haunt.total).padStart(3)) : dust(String(haunt.total).padStart(3));
+    const title = issue2.title.length > titleW ? issue2.title.slice(0, titleW - 1) + "\u2026" : issue2.title.padEnd(titleW);
+    console.log(`  ${score} ${hauntBar(haunt.total)} ${levelTag(haunt.level)} ${blood(("#" + issue2.number).padEnd(7))} ${bone(title)} ${dust(issue2.labels.slice(0, 3).join(", "))}`);
+  }
+  if (!ranked.length) console.log(`  ${bile("\u271D")} ${bone("No open issues. This repo is at peace.")}`);
+  console.log(`
+  ${dust("Bind one into a Kiro spec:")} ${bone(`forkhell fix <number> --repo ${r.owner}/${r.repo}`)}
+`);
+}
+async function cmdFix(gh, nArg, flags) {
+  const n = Number(nArg);
+  if (!Number.isInteger(n) || n <= 0) die("Name the issue: forkhell fix <number> [--repo owner/repo] [--dir .]");
+  const dir = String(flags.dir ?? ".");
+  const repo = flags.repo ? String(flags.repo) : repoFromGit(dir);
+  if (!repo) die("This folder has no GitHub remote. Pass --repo owner/repo.");
+  const r = parseRepo(repo);
+  banner(`summoning #${n} from ${r.owner}/${r.repo}`);
+  const spin = spinner("Opening the crypt\u2026");
+  try {
+    const t = await resolveTarget(gh, { repo, dir });
+    spin.update(t.dir ? "Reading your clone\u2026" : "Reading the repo from GitHub\u2026");
+    scan(t, (d, m) => spin.update(`Reading the bones\u2026 ${d}/${m} files`));
+    const { ctx, spec } = await issueSpec(gh, t, n);
+    spin.update("Binding the spec\u2026");
+    writeSpec(dir, spec);
+    spin.succeed(`#${n} bound into a Kiro spec`);
+    const h = ctx.haunt;
+    const lines = [
+      `${bone(ctx.issue.title.slice(0, 70))}`,
+      `${hauntBar(h.total)} ${bold(String(h.total))}${dust("/100")} ${levelTag(h.level)} ${dust(`age ${h.age} \xB7 silence ${h.silence} \xB7 pain ${h.pain}`)}`,
+      "",
+      ...["requirements.md", "design.md", "tasks.md", "prompt.md"].map((f) => `${bile("\u271D")} ${parch(join2(spec.dir, f))}`)
+    ];
+    if (ctx.files.length) {
+      lines.push("", bold(bone("Where the demon hides")));
+      for (const f of ctx.files.slice(0, 5)) lines.push(`${ember(String(f.score).padStart(3))} ${bone(f.path)} ${dust(f.reasons[0] ?? "")}`);
+    }
+    if (ctx.relatedPRs.length) {
+      lines.push("", bold(bone("Those who tried before")));
+      for (const p of ctx.relatedPRs.slice(0, 3)) lines.push(`${blood("#" + p.pr.number)} ${parch(p.pr.title.slice(0, 60))} ${dust(`(${p.pr.state})`)}`);
+    }
+    console.log("\n" + box(`\u2620 #${n}`, lines));
+    console.log(`
+  ${dust("Next:")} ${bone("open this folder in Kiro, pick the spec, confirm the REFINE lines, run the tasks.")}
+`);
+  } catch (e) {
+    spin.fail("The summoning failed");
+    throw e;
+  }
+}
+async function welcome(gh) {
+  await showLogo();
+  process.stderr.write(`
+  ${italic(dust(omen()))}
+
+`);
+  const here = repoFromGit(".");
+  const hereRepo = here ? parseRepo(here) : void 0;
+  const choice = await menu("Choose your ritual", [
+    { key: "explain", label: "explain", hint: "how a repo works, where to start" },
+    { key: "issues", label: "issues", hint: "the most haunted issues first" },
+    { key: "fix", label: "fix", hint: "bind an issue into a Kiro spec" },
+    { key: "map", label: "map", hint: "module map as Mermaid" },
+    { key: "help", label: "help", hint: "every command and flag" }
+  ]);
+  if (!choice) {
+    process.stderr.write(`  ${dust("You fled. Wise.")}
+
+`);
+    return;
+  }
+  const def = hereRepo ? `${hereRepo.owner}/${hereRepo.repo}` : "";
+  if (choice === "help") return help();
+  if (choice === "explain" || choice === "map") {
+    const target = await ask("Which repo? owner/repo, or . for this folder", def || ".");
+    return choice === "explain" ? cmdExplain(gh, target, {}) : cmdMap(gh, target);
+  }
+  const repo = await ask("Which repo? owner/repo", def);
+  if (!repo) die("A ritual needs a repo.");
+  if (choice === "issues") return cmdIssues(gh, { repo });
+  const num = await ask("Which issue number?");
+  return cmdFix(gh, num, { repo });
 }
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const { pos, flags } = args(rest);
   if (cmd === "mcp") return startMcp();
+  if (cmd === "--version" || cmd === "-v") return console.log(VERSION2);
   const gh = new GitHub({ token: token() });
+  if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h" || flags.help) {
+    if (!cmd && process.stdin.isTTY && process.stderr.isTTY) return welcome(gh);
+    process.stderr.write(logoLines().join("\n") + "\n\n");
+    return help();
+  }
   switch (cmd) {
     case "explain":
-    case "scan": {
-      const t = await resolveTarget(gh, { repo: pos[0] });
-      const { analysis } = await scan(t, progress);
-      const issues = t.remote ? await gh.issues(t.remote.owner, t.remote.repo).catch(() => []) : [];
-      const md = buildReport(t.info, analysis, issues);
-      if (flags.out) {
-        writeFileSync2(String(flags.out), md);
-        console.log(green(`\u271D Breakdown written to ${flags.out}`));
-      } else console.log(md);
-      return;
-    }
-    case "map": {
-      const t = await resolveTarget(gh, { repo: pos[0] });
-      const { analysis } = await scan(t, progress);
-      console.log(moduleMermaid(analysis));
-      return;
-    }
-    case "issues": {
-      const url2 = flags.repo ? String(flags.repo) : repoFromGit(".");
-      if (!url2) die("Not a GitHub repo here. Pass --repo owner/repo.");
-      const r = parseRepo(url2);
-      const issues = await gh.issues(r.owner, r.repo);
-      console.log(bold(red(`
-  \u2620 ${r.owner}/${r.repo}: ${issues.length} open issues, most haunted first
-`)));
-      for (const { issue: issue2, haunt } of rankIssues(issues).slice(0, Number(flags.limit ?? 20))) {
-        const color = haunt.level === "haunted" ? red : haunt.level === "restless" ? yellow : dim;
-        console.log(`  ${color(String(haunt.total).padStart(3))}  ${bold("#" + issue2.number)} ${issue2.title.slice(0, 70)}  ${dim(issue2.labels.join(", "))}`);
-      }
-      console.log(dim(`
-  Turn one into a Kiro spec: forkhell fix <number>
-`));
-      return;
-    }
-    case "fix": {
-      const n = Number(pos[0]);
-      if (!Number.isInteger(n) || n <= 0) die("Usage: forkhell fix <issue-number> [--repo owner/repo] [--dir .]");
-      const dir = String(flags.dir ?? ".");
-      const repo = flags.repo ? String(flags.repo) : repoFromGit(dir);
-      if (!repo) die("No GitHub remote found. Pass --repo owner/repo.");
-      const t = await resolveTarget(gh, { repo, dir });
-      console.error(dim(`  summoning #${n} from ${t.dir ? t.dir : `${t.remote.owner}/${t.remote.repo}`}`));
-      const { ctx, spec } = await issueSpec(gh, t, n);
-      writeSpec(dir, spec);
-      console.log(bold(red(`
-  \u2620 #${n} "${ctx.issue.title.slice(0, 60)}" bound into a Kiro spec  `)) + dim(`haunt ${ctx.haunt.total}/100`));
-      for (const f of ["requirements.md", "design.md", "tasks.md"]) console.log(`  ${green("\u271D")} ${join2(spec.dir, f)}`);
-      console.log(`  ${green("\u271D")} ${join2(spec.dir, "prompt.md")} ${dim("(for agents without Kiro specs)")}`);
-      if (ctx.files.length) {
-        console.log(dim("\n  Likely code:"));
-        for (const f of ctx.files.slice(0, 5)) console.log(`   ${yellow(String(f.score).padStart(3))}  ${f.path}  ${dim(f.reasons[0] ?? "")}`);
-      }
-      console.log(dim(`
-  Next: open this folder in Kiro, pick the spec "${spec.dir.split("/").pop()}", and run the tasks.
-`));
-      return;
-    }
+    case "scan":
+      return cmdExplain(gh, pos[0], flags);
+    case "map":
+      return cmdMap(gh, pos[0]);
+    case "issues":
+      return cmdIssues(gh, flags);
+    case "fix":
+      return cmdFix(gh, pos[0], flags);
     default:
-      console.log(`${bold(red("FORKHELL"))} ${dim("\xB7 see how a repo works, then send its issues to Kiro")}
-
-  ${bold("forkhell explain")} [dir | owner/repo] [--out FORKHELL.md]   repo breakdown and onboarding guide
-  ${bold("forkhell issues")}  [--repo owner/repo] [--limit 20]        open issues, most haunted first
-  ${bold("forkhell fix")} <n> [--repo owner/repo] [--dir .]           write .kiro/specs/fix-issue-<n>/
-  ${bold("forkhell map")}     [dir | owner/repo]                      module graph (Mermaid)
-  ${bold("forkhell mcp")}                                             MCP server for AI agents (stdio)
-
-  ${dim("Token: GITHUB_TOKEN, GH_TOKEN or `gh auth login`. Optional: without one you get 60 GitHub calls per hour.")}
-`);
+      die(`Unknown ritual "${cmd}". Run forkhell help.`);
   }
 }
 main().catch((e) => die(e instanceof Error ? e.message : String(e)));
