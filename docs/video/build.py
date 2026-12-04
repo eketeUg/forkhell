@@ -23,7 +23,11 @@ ap.add_argument('--out', default=str(ROOT.parent / 'forkhell-demo.mp4'))
 ap.add_argument('--length', type=float, default=160.0)
 ap.add_argument('--voice', default='Reed (English (UK))')
 ap.add_argument('--plain-voice', action='store_true', help='skip the deep, echoing crypt effect on the narration')
+ap.add_argument('--recordings', help='folder with your own voice, one file per scene (01-intro.m4a …)')
+ap.add_argument('--crypt-fx', action='store_true', help='also put the deep crypt effect on your recordings')
 args = ap.parse_args()
+if args.recordings and not args.crypt_fx:
+    args.plain_voice = True
 
 # Crypt narrator: pitch down ~12% (same speed), then a stone-room echo.
 VOICE_FX = 'anull' if args.plain_voice else (
@@ -135,6 +139,34 @@ def narrate(scenes, rate):
         s['vo_len'] = duration(a)
     return sum(s['vo_len'] for s in scenes)
 
+
+AUDIO_EXT = ('.m4a', '.mp3', '.wav', '.aiff', '.aif', '.caf', '.ogg', '.webm', '.flac')
+
+
+def use_recordings(scenes, folder):
+    """Your own voice: one file per scene, named like 01-intro.m4a (number and/or scene id).
+    Leading and trailing silence is trimmed, and the voice is cleaned (rumble cut, noise reduced, levelled)."""
+    files = [p for p in folder.iterdir() if p.suffix.lower() in AUDIO_EXT] if folder.is_dir() else []
+    missing = []
+    for i, s in enumerate(scenes):
+        num, sid = f'{i+1:02d}', s['id']
+        hit = next((p for p in files if p.stem.lower() in (num, sid, f'{num}-{sid}', f'{num}_{sid}')), None) \
+            or next((p for p in files if p.stem.lower().startswith(num)), None)
+        if not hit:
+            missing.append(f'{num}-{sid}')
+            continue
+        clean = work / f'vo{i:02d}.wav'
+        trim = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.15'
+        run(['ffmpeg', '-y', '-i', str(hit), '-ac', '1', '-ar', '44100', '-af',
+             f'{trim},areverse,{trim},areverse,highpass=f=80,afftdn=nf=-25,'
+             'acompressor=threshold=-20dB:ratio=3:attack=10:release=200,loudnorm=I=-16:TP=-1.5', str(clean)])
+        s['vo'] = clean
+        s['vo_len'] = duration(clean)
+        print(f'  {num} {sid:9s} {s["vo_len"]:.1f}s  ← {hit.name}')
+    if missing:
+        sys.exit(f'missing recordings in {folder}: ' + ', '.join(missing))
+    return sum(s['vo_len'] for s in scenes)
+
 # ── 3. frames (Chrome renders the caption in the horror font) ────────────────
 
 def frame(i, s):
@@ -169,15 +201,23 @@ def build():
     make_sources()
 
     rate, lead, tail = 172, 1.2, 1.5
-    for _ in range(6):
-        talk = narrate(scenes, rate)
+    if args.recordings:
+        talk = use_recordings(scenes, Path(args.recordings).expanduser())
         spare = args.length - talk - lead - tail - 0.25 * (len(scenes) - 1)
-        if 0.35 * len(scenes) <= spare <= 1.6 * len(scenes):
-            break
-        rate = int(rate * (talk / (args.length - lead - tail - 0.9 * len(scenes))))
-        rate = max(140, min(230, rate))
+        rate = 'your voice'
+        if spare < 0.3 * len(scenes):
+            print(f'! your recordings total {talk:.1f}s: the video will run past {args.length:.0f}s'
+                  f' (Devpost judges stop at 180s)')
+    else:
+        for _ in range(6):
+            talk = narrate(scenes, rate)
+            spare = args.length - talk - lead - tail - 0.25 * (len(scenes) - 1)
+            if 0.35 * len(scenes) <= spare <= 1.6 * len(scenes):
+                break
+            rate = int(rate * (talk / (args.length - lead - tail - 0.9 * len(scenes))))
+            rate = max(140, min(230, rate))
     gap = max(0.3, spare / len(scenes))
-    print(f'· voice {args.voice} at {rate} wpm, speech {talk:.1f}s, gap {gap:.2f}s per scene')
+    print(f'· voice {args.voice if not args.recordings else "recorded"} ({rate}), speech {talk:.1f}s, gap {gap:.2f}s per scene')
 
     # timeline
     t = 0.0
