@@ -1,34 +1,36 @@
 # ForkHell — Kiro Steering: Product Context
 
 ## What is ForkHell?
-ForkHell is a Frankenstein web application that maps a live GitHub repository's
-telemetry onto a playable retro 2D dungeon crawler.
+ForkHell is a repo scanner for developers and AI agents, dressed as a horror game.
+Point it at any GitHub repo and it explains how the repo works, ranks its open
+issues by how neglected they are, and turns any issue into a ready Kiro spec.
+The same repo can also be played as a dungeon where its issues are the monsters.
 
-## Core Chimera Mapping
+It has two doors on one shared core (`src/core`, no DOM or Node APIs):
+- **Web app** (`src/components/Atlas.tsx`): the Atlas, with Overview, Map, Issues and Start here tabs.
+- **CLI** (`cli/forkhell.ts` → `bin/forkhell.mjs`): `explain`, `issues`, `fix <n>`, `map`.
 
-| GitHub Source         | Dungeon Element                        |
-|-----------------------|----------------------------------------|
-| Commits               | Dungeon rooms (1 room per commit)      |
-| Open Issues (bug)     | Demons / monsters to slay              |
-| Open Issues (feature) | Orcs / mid-tier monsters               |
-| Critical/security     | Boss monsters                          |
-| Merged PRs            | Loot drops (weapons, shields, potions) |
-| Stale issues >30d     | Traps / hazards (Day 3 feature)        |
-| Repo description      | Dungeon lore / intro text              |
-| Star count            | Dungeon prestige level                 |
+## What the core produces
 
-## User Journey
-1. User enters any public GitHub repo URL (or clicks Demo Mode)
-2. App fetches commits, issues, and PRs from GitHub REST API
-3. Deterministic seeded dungeon is generated from that data
-4. User navigates the dungeon with WASD/arrow keys
-5. User attacks monsters (GitHub Issues) with Space
-6. User clicks any entity to open the Inspector and view the real GitHub source
-7. User clears all rooms to win — or dies trying
+| Input | Output |
+|---|---|
+| File tree + file contents | Languages, frameworks, modules, import graph, entry points, central files, reading order |
+| Open issues | Haunt score 0-100 = age (40) + silence (30) + pain (30) |
+| One issue + scanned code + PRs | Likely files with reasons and snippets, prior PRs, reproduction sections |
+| Issue context | `.kiro/specs/fix-issue-<n>-<slug>/` with requirements.md (EARS), design.md, tasks.md, prompt.md |
 
-## Design Principles
-- **Data = Story**: Every dungeon element must trace back to real repo data
-- **Inspector is the killer feature**: Clicking a monster and seeing the actual GitHub issue is the wow moment
-- **Instant gratification**: Demo Mode must load in < 1s, live repos in < 5s
-- **No auth walls**: Only public GitHub REST API, no tokens required
-- **Offline first**: localStorage cache for 10 minutes per repo
+## Dungeon mapping (bonus mode)
+
+| GitHub Source | Dungeon Element |
+|---|---|
+| Commits | Rooms (1 per commit, 5-15) |
+| Open issues | Monsters, tier from labels (critical → boss, bug → demon, enhancement → orc) |
+| Merged PRs | Relics (loot), type from title keywords |
+| Monster in the inspector | "Bind it to a Kiro spec" jumps to that issue in the Atlas |
+
+## Design principles
+- **Facts, not guesses**: the core is deterministic. It gathers evidence; Kiro does the reasoning. Anything guessed is marked `REFINE` in the spec.
+- **No auth walls**: public repos work with no token. The web app makes 5 GitHub API calls per repo and reads files from raw.githubusercontent.com. The CLI uses `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` when present.
+- **Read-only**: ForkHell never writes to GitHub. It writes spec files locally only when the user runs `fix`.
+- **The horror look does a job**: haunt level drives colour and glow, monsters are real issues, slaying leads to a spec.
+- **Every link goes to the real source**: files link to their GitHub blob line, issues and PRs to GitHub.

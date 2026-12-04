@@ -2,13 +2,24 @@
 
 > **Kiroween 2026 · Frankenstein category**
 
-ForkHell stitches **live GitHub repository data** and a **playable horror dungeon crawler** into one app. Every commit becomes a crypt, every open issue becomes a monster that hunts you in the dark, and every merged PR becomes a relic that makes you stronger. Your repo's health turns into a dungeon you can descend into and fight. Built spec-first with Kiro.
+**See how any GitHub repo really works. Find the bugs that haunt it. Bind each one to a Kiro spec.**
+
+ForkHell is a repo scanner for developers and AI agents, wearing the skin of a horror game. Give it any public GitHub repo and it:
+
+1. **Explains the repo**: languages, frameworks, how to run it, where it starts, its modules and how they connect, and the files that matter most.
+2. **Guides new developers**: a reading order, good first issues, and what to be careful with.
+3. **Ranks every open issue by its haunt score**: how old it is, how long nobody has touched it, and how much it hurts.
+4. **Finds the code behind each issue**: files named in the issue, stack frames, matching function names, and earlier PRs that tried to fix it.
+5. **Turns any issue into a Kiro spec**: `requirements.md` (EARS), `design.md` (code context and map) and `tasks.md` (test-first plan), ready to run in Kiro. It also writes a plain prompt for other agents.
+6. **Lets you fight it**: descend into a dungeon where commits are rooms and issues are monsters. Click a monster to bind it to its Kiro spec.
+
+It needs no AI key and no sign-in. ForkHell gathers the facts, and Kiro does the thinking.
 
 ## 🎮 Live Demo
 
 > _Link coming after deployment_
 
-## 🚀 Run Locally
+## 🚀 Web app
 
 Needs Node.js 18 or newer.
 
@@ -17,76 +28,89 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173, enter any public GitHub repo (for example `facebook/react`), and descend. Or press **Wander the demo crypt** to play offline with built-in data. No sign-in or API key is needed. GitHub responses are cached for 10 minutes to stay under the public rate limit.
+Open http://localhost:5173 and enter a repo such as `expressjs/express`. You can link straight to a repo, an issue or a tab:
 
-## 🔱 How it Works
+```
+http://localhost:5173/?repo=expressjs/express&issue=7532
+http://localhost:5173/?repo=pallets/flask&tab=map
+```
+
+| Tab | What you get |
+|---|---|
+| Overview | Description, language mix, frameworks, run scripts, entry points, central files, module table, downloadable `FORKHELL.md` breakdown |
+| Map | Modules as graves, arrows for imports. Click one to see its job, key files and what it defines. |
+| Issues | Issues ranked by haunt score. Each one shows the likely code with snippets, prior PRs and a live Kiro spec you can download as a `.zip`. |
+| Start here | Reading order for new developers, good first issues, and risky files |
+
+## 💀 CLI
+
+```bash
+npx github:eketeUg/forkhell explain expressjs/express --out FORKHELL.md   # breakdown of any repo
+npx github:eketeUg/forkhell explain .                                     # or a local folder
+npx github:eketeUg/forkhell issues --repo expressjs/express               # issues, most haunted first
+npx github:eketeUg/forkhell fix 7532 --repo expressjs/express             # write .kiro/specs/fix-issue-7532-…/
+npx github:eketeUg/forkhell map .                                         # module graph as Mermaid
+```
+
+Inside a clone, `fix <n>` reads the local code and finds the repo from `git remote`. It writes:
+
+```
+.kiro/specs/fix-issue-<n>-<slug>/
+  requirements.md   EARS acceptance criteria from the issue's steps, expected and actual sections
+  design.md         likely files with reasons and code snippets, how they connect, prior PRs
+  tasks.md          reproduce → confirm root cause → fix → run tests → open PR "Fixes #n"
+  prompt.md         the same context as one prompt, for agents that do not read Kiro specs
+```
+
+Then open the folder in Kiro, pick the spec, and run its tasks.
+
+A token is optional. The CLI uses `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token` if present. Without one, GitHub allows 60 API calls per hour, and each repo needs about 5.
+
+## 🔥 Haunt score
+
+| Part | Max | What raises it |
+|---|---|---|
+| Age | 40 | Full at 2 years old |
+| Silence | 30 | Full after a year with no activity |
+| Pain | 30 | 👍 reactions, comments, `critical`/`security`/`bug` labels, nobody assigned |
+
+60 or more is **haunted**, 30 to 59 is **restless**, and below 30 is **at rest**.
+
+## ⚔️ The dungeon (bonus mode)
 
 | GitHub Source | Dungeon Element |
 |---|---|
-| Repository name | Seed: the same repo always builds the same dungeon |
-| Commits (up to 15) | Rooms, with the commit message shown as the room's epitaph |
-| Open issue | Monster |
-| Issue labels | Monster tier: `critical`/`security` → boss 💀, `bug`/`crash` → demon 😈, `enhancement` → orc 👹, other → goblin 👺 |
-| Merged PR | Relic (loot) |
-| PR title keywords | Relic type: `fix`/`security` → shield, `refactor`/`perf` → weapon, `feature`/`add` → artifact, other → potion |
+| Commits | Rooms, with the commit message as the room's epitaph |
+| Open issues | Monsters. Labels set the tier: `critical` → boss 💀, `bug` → demon 😈, `enhancement` → orc 👹 |
+| Merged PRs | Relics: 🧪 +30 HP, ⚔️ +2 attack, 🛡️ +2 defense, 💎 +30 XP |
 
-Click any monster or relic to open the real GitHub issue or PR behind it.
-
-## ⌨️ Controls
-
-| Key | Action |
-|---|---|
-| `WASD` / `↑↓←→` | Move |
-| `Space` / `Enter` | Strike (short cooldown) |
-| Walk over a relic | Claim it and its bonus |
-| Click a monster or relic | Inspect its GitHub source |
-
-## 👹 Gameplay
-
-- **Monsters hunt you.** Goblins and demons are fast, orcs and bosses are slow. A touch costs blood (monster attack − your defense), then you get 800 ms of safety and a knockback.
-- **Doors.** The top door leads to the previous commit room, the bottom door to the next. The bottom door stays sealed until the room is cleared.
-- **Relics change your stats.**
-
-| Relic (from merged PR) | Effect |
-|---|---|
-| 🧪 Potion | +30 HP (up to max) |
-| ⚔️ Weapon | +2 attack |
-| 🛡️ Shield | +2 defense |
-| 💎 Artifact | +30 XP, +1 attack, +1 defense |
-
-- **Map.** The right-side chain shows every commit room: unknown (`?`), visited, cleared, and current (glowing). Hover a room for its commit message.
-- **Win** by clearing every room. **Lose** at 0 HP.
-
-## 🩸 Atmosphere
-
-- Horror type: Nosifer, Creepster and Special Elite, bundled locally.
-- Torchlight darkness, procedural stone crypts with blood, bones and chains, and red eyes glowing outside the light.
-- Blood sprays, floor stains, screen shake, and a red pulse at low HP.
-- Lightning with distance-timed thunder, fog, embers and dripping blood.
-- Jump scares that show the real issue title of the monster behind them.
-- All audio is generated live with the Web Audio API, with no asset files: drone, drips, whispers, growls, and a heartbeat that quickens as your HP drops.
-- Use 🔊 to mute and 👁 to turn off jump scares. Motion effects and scares switch off under `prefers-reduced-motion`.
+`WASD` to move, `Space` to strike, click a monster or relic to inspect it. Doors lead between commit rooms, and the next door stays sealed until the room is cleared. Torchlight, blood, jump scares, thunder and a heartbeat that quickens as you weaken are all generated live. Use 🔊 to mute and 👁 to turn off jump scares. Motion effects respect `prefers-reduced-motion`.
 
 ## 🧰 Built with Kiro
 
-This project was built spec-first with [Kiro](https://kiro.dev/). The `.kiro/` folder holds:
+The `.kiro/` folder holds:
 
-- **`.kiro/specs/forkhell/requirements.md`**: EARS-format user stories and acceptance criteria
-- **`.kiro/specs/forkhell/design.md`**: architecture, data models, generation algorithm
-- **`.kiro/specs/forkhell/tasks.md`**: implementation checklist
-- **`.kiro/steering/product.md`**: product rules and the Git → dungeon mapping
+- **`.kiro/specs/forkhell/`**: requirements (EARS), design and tasks for the app
+- **`.kiro/steering/product.md`**: what ForkHell is, what the core produces, design rules
 - **`.kiro/steering/tech.md`**: stack constraints and conventions
 - **`.kiro/hooks/forkhell.json`**: agent hooks:
-  - `typecheck-engine-on-save` runs `tsc` whenever engine, hook or type files change
-  - `keep-mapping-in-sync` asks the agent to update steering and the README when the dungeon mapping changes
+  - `typecheck-engine-on-save` runs `tsc` when engine, hook or type files change
+  - `keep-mapping-in-sync` keeps steering and this README in line with the dungeon mapping
   - `horror-theme-guard` keeps every component on the shared theme and reduced-motion rules
 
-## 🏗️ Build
+ForkHell also produces Kiro specs for other repos, so Kiro can fix their issues spec-first.
+
+## 🏗️ Project layout
+
+```
+src/core/        shared scanner: GitHub client, analysis, haunt score, issue context, spec writer, report
+src/components/  Atlas, module map, dungeon canvas, HUD, inspector, horror atmosphere
+cli/forkhell.ts  CLI, bundled to bin/forkhell.mjs with esbuild
+```
 
 ```bash
-npm run typecheck # TypeScript only
-npm run build     # TypeScript compile + Vite bundle → dist/
-npm run preview   # Preview the production build locally
+npm run typecheck   # web + CLI
+npm run build       # web bundle → dist/, CLI → bin/forkhell.mjs
 ```
 
 ## 📄 License
